@@ -1,0 +1,537 @@
+---
+// clientes.astro - Historial de clientes y sus mascotas
+import Layout from "../layouts/Layout.astro";
+
+const API = "http://localhost:8000";
+
+let clientes: any[] = [];
+let errorMsg = "";
+try {
+  const res = await fetch(`${API}/clientes/con-mascotas?limit=200`);
+  if (res.ok) {
+    clientes = await res.json();
+  } else {
+    errorMsg = "No se pudo conectar con el servidor.";
+  }
+} catch {
+  errorMsg = "El servidor no esta disponible. Inicia el backend con uvicorn.";
+}
+
+const totalClientes = clientes.length;
+const totalMascotas = clientes.reduce((s: number, c: any) => s + (c.mascotas?.length ?? 0), 0);
+
+const especieIcon: Record<string, string> = {
+  Perro: "🐕", Gato: "🐈", Ave: "🦜", Conejo: "🐇", Hamster: "🐹",
+};
+const especieColor: Record<string, string> = {
+  Perro: "#7c5cfc", Gato: "#ff6b6b", Ave: "#4ecdc4", Conejo: "#ffd166", Hamster: "#a78bfa",
+};
+
+function iconEspecie(e: string)  { return especieIcon[e]  ?? "🐾"; }
+function colorEspecie(e: string) { return especieColor[e] ?? "#64748b"; }
+
+function iniciales(nombre: string) {
+  return nombre.split(" ").slice(0, 2).map((n: string) => n[0]).join("").toUpperCase();
+}
+
+function formatEdad(edad: number | null, edadMeses: number | null): string {
+  if (edad && edad > 0)             return `${edad} ${edad === 1 ? "anno" : "annos"}`;
+  if (edadMeses && edadMeses > 0)   return `${edadMeses} ${edadMeses === 1 ? "mes" : "meses"}`;
+  return "No especificada";
+}
+
+const avatarColors = [
+  "linear-gradient(135deg,#7c5cfc,#a78bfa)",
+  "linear-gradient(135deg,#ff6b6b,#ffd166)",
+  "linear-gradient(135deg,#4ecdc4,#44a3aa)",
+  "linear-gradient(135deg,#ff6b6b,#a78bfa)",
+  "linear-gradient(135deg,#ffd166,#ff6b6b)",
+  "linear-gradient(135deg,#7c5cfc,#4ecdc4)",
+  "linear-gradient(135deg,#a78bfa,#ff6b6b)",
+  "linear-gradient(135deg,#4ecdc4,#7c5cfc)",
+];
+function avatarGradient(idx: number) { return avatarColors[idx % avatarColors.length]; }
+
+const clientesJSON = JSON.stringify(clientes);
+---
+
+<Layout title="Clientes" description="Historial de clientes y sus mascotas - PetCare Veterinaria">
+
+  <script type="application/json" id="clientesData" set:html={clientesJSON}></script>
+
+  <!-- PANTALLA DE LOGIN -->
+  <div id="loginScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;">
+    <div style="width:100%;max-width:400px;">
+      <div style="text-align:center;margin-bottom:2rem;">
+        <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);display:inline-flex;align-items:center;justify-content:center;font-size:1.75rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(124,92,252,0.4);">&#128275;</div>
+        <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.35rem;">Acceso Restringido</h1>
+        <p style="color:#64748b;font-size:0.875rem;">Ingresa tu contrase&#241;a para ver los clientes</p>
+      </div>
+      <div style="padding:2rem;border-radius:24px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(20px);">
+        <label style="display:block;font-size:0.75rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem;">Contrase&#241;a</label>
+        <input
+          type="password"
+          id="clientesPassword"
+          placeholder="&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;&#8226;"
+          autocomplete="current-password"
+          style="width:100%;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;font-size:0.9rem;outline:none;transition:all 0.2s;box-sizing:border-box;"
+          onkeydown="if(event.key==='Enter') intentarLoginClientes()"
+        />
+        <div id="loginErrorClientes" style="display:none;margin-top:0.75rem;padding:10px 14px;border-radius:12px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.8rem;font-weight:600;">&#10060; Contrase&#241;a incorrecta.</div>
+        <button
+          onclick="intentarLoginClientes()"
+          style="margin-top:1.25rem;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);color:#fff;font-weight:700;font-size:0.95rem;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(124,92,252,0.35);transition:all 0.2s;"
+          onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 10px 28px rgba(124,92,252,0.5)'"
+          onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 6px 20px rgba(124,92,252,0.35)'">
+          Ver clientes &#8594;
+        </button>
+      </div>
+      <p style="text-align:center;margin-top:1.25rem;font-size:0.8rem;color:#475569;">
+        <a href="/" style="color:#7c5cfc;text-decoration:none;font-weight:600;">&#8592; Volver al inicio</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- CONTENIDO (oculto hasta autenticarse) -->
+  <div id="clientesContent" style="display:none;">
+
+  <!-- ENCABEZADO -->
+  <section style="padding:3rem 0 2rem;position:relative;overflow:hidden;">
+    <div style="position:absolute;inset:0;pointer-events:none;">
+      <div style="position:absolute;top:-80px;right:-60px;width:400px;height:400px;background:radial-gradient(circle,rgba(124,92,252,0.18),transparent 70%);border-radius:50%;filter:blur(60px);"></div>
+      <div style="position:absolute;bottom:-60px;left:-60px;width:300px;height:300px;background:radial-gradient(circle,rgba(78,205,196,0.12),transparent 70%);border-radius:50%;filter:blur(50px);"></div>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-6 relative">
+      <div style="display:flex;align-items:center;gap:8px;color:#475569;font-size:0.8rem;margin-bottom:1.5rem;">
+        <a href="/" style="color:#475569;text-decoration:none;" onmouseover="this.style.color='#a78bfa'" onmouseout="this.style.color='#475569'">Inicio</a>
+        <span>&#8250;</span>
+        <span style="color:#a78bfa;">Clientes</span>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.5rem;margin-bottom:2.5rem;">
+        <div>
+          <div style="display:inline-flex;align-items:center;gap:8px;padding:5px 14px;border-radius:50px;background:rgba(124,92,252,0.15);border:1px solid rgba(124,92,252,0.3);color:#a78bfa;font-size:0.78rem;font-weight:600;margin-bottom:1rem;">
+            <span style="width:6px;height:6px;background:#7c5cfc;border-radius:50%;display:inline-block;box-shadow:0 0 6px #7c5cfc;"></span>
+            Directorio actualizado
+          </div>
+          <h1 style="font-size:clamp(2rem,4vw,2.75rem);font-weight:800;letter-spacing:-0.02em;margin-bottom:0.5rem;">
+            Clientes &amp;
+            <span style="background:linear-gradient(135deg,#7c5cfc,#4ecdc4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Mascotas</span>
+          </h1>
+          <p style="color:#64748b;font-size:1rem;">Historial completo de todos los clientes registrados y sus mascotas.</p>
+        </div>
+
+        <div style="display:flex;gap:1rem;flex-wrap:wrap;align-items:center;">
+          <div style="padding:1rem 1.5rem;border-radius:16px;background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.25);text-align:center;min-width:110px;">
+            <p style="font-size:2rem;font-weight:800;background:linear-gradient(135deg,#7c5cfc,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">{totalClientes}</p>
+            <p style="color:#64748b;font-size:0.78rem;font-weight:600;">Clientes</p>
+          </div>
+          <div style="padding:1rem 1.5rem;border-radius:16px;background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.25);text-align:center;min-width:110px;">
+            <p style="font-size:2rem;font-weight:800;background:linear-gradient(135deg,#4ecdc4,#44a3aa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">{totalMascotas}</p>
+            <p style="color:#64748b;font-size:0.78rem;font-weight:600;">Mascotas</p>
+          </div>
+          <button onclick="cerrarSesionClientes()" style="padding:9px 18px;border-radius:12px;background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.82rem;font-weight:600;cursor:pointer;transition:all 0.2s;white-space:nowrap;"
+            onmouseover="this.style.background='rgba(248,113,113,0.22)'"
+            onmouseout="this.style.background='rgba(248,113,113,0.12)'">
+            &#128275; Cerrar sesi&#243;n
+          </button>
+        </div>
+      </div>
+
+      <!-- Buscador mejorado -->
+      <div style="max-width:520px;margin-bottom:0.75rem;">
+        <div style="position:relative;">
+          <span style="position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:1rem;pointer-events:none;">&#128269;</span>
+          <input
+            id="searchInput"
+            type="text"
+            placeholder="Buscar por nombre, email, mascota o raza..."
+            style="width:100%;padding:11px 44px 11px 42px;border-radius:12px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#fff;font-size:0.9rem;outline:none;font-family:inherit;transition:border-color 0.2s;box-sizing:border-box;"
+            onfocus="this.style.borderColor='rgba(124,92,252,0.5)'"
+            onblur="this.style.borderColor='rgba(255,255,255,0.1)'"
+          />
+          <button id="clearSearch" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;color:#475569;font-size:1.1rem;cursor:pointer;display:none;line-height:1;padding:4px;" title="Limpiar">&#10005;</button>
+        </div>
+      </div>
+      <p id="searchHint" style="color:#475569;font-size:0.76rem;margin-bottom:2rem;display:none;">
+        &#9432;&nbsp; Busqueda tolerante a errores ortograficos y acentos
+      </p>
+    </div>
+  </section>
+
+  <!-- ERROR -->
+  {errorMsg && (
+    <div class="max-w-6xl mx-auto px-6 mb-8">
+      <div style="padding:1.25rem 1.5rem;border-radius:16px;background:rgba(255,107,107,0.1);border:1px solid rgba(255,107,107,0.25);color:#ff6b6b;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.25rem;">&#9888;</span>
+        <span style="font-size:0.9rem;">{errorMsg}</span>
+      </div>
+    </div>
+  )}
+
+  <!-- GRID DE CLIENTES -->
+  <section style="padding:0 0 5rem;">
+    <div class="max-w-6xl mx-auto px-6">
+
+      {clientes.length === 0 && !errorMsg && (
+        <div style="text-align:center;padding:5rem 1rem;">
+          <div style="font-size:4rem;margin-bottom:1rem;">&#128062;</div>
+          <p style="color:#475569;font-size:1rem;">No hay clientes registrados.</p>
+          <a href="/citas" style="display:inline-flex;align-items:center;gap:6px;margin-top:1.5rem;padding:10px 24px;border-radius:50px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);color:#fff;font-weight:600;font-size:0.9rem;text-decoration:none;">
+            Agendar primera cita
+          </a>
+        </div>
+      )}
+
+      <div id="clientesGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:1.5rem;">
+        {clientes.map((cliente: any, idx: number) => (
+          <div
+            class="cliente-card"
+            data-id={String(cliente.id)}
+            data-search={`${cliente.nombre} ${cliente.email} ${cliente.telefono} ${(cliente.mascotas ?? []).map((m: any) => `${m.nombre} ${m.especie} ${m.raza ?? ""}`).join(" ")}`}
+            style="border-radius:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);overflow:hidden;transition:all 0.3s;cursor:pointer;"
+            onmouseover="this.style.background='rgba(255,255,255,0.07)';this.style.borderColor='rgba(124,92,252,0.3)';this.style.transform='translateY(-3px)';this.style.boxShadow='0 16px 40px rgba(0,0,0,0.3)';"
+            onmouseout="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(255,255,255,0.08)';this.style.transform='translateY(0)';this.style.boxShadow='none';"
+          >
+            <!-- Cabecera -->
+            <div style="padding:1.5rem;border-bottom:1px solid rgba(255,255,255,0.06);">
+              <div style="display:flex;align-items:center;gap:1rem;">
+                <div style={`width:52px;height:52px;border-radius:14px;background:${avatarGradient(idx)};display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:800;color:#fff;flex-shrink:0;box-shadow:0 6px 16px rgba(0,0,0,0.25);`}>
+                  {iniciales(cliente.nombre)}
+                </div>
+                <div style="min-width:0;flex:1;">
+                  <h3 style="font-size:1rem;font-weight:700;color:#fff;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                    {cliente.nombre}
+                  </h3>
+                  <p style="color:#64748b;font-size:0.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title={cliente.email}>
+                    &#128140; {cliente.email}
+                  </p>
+                  <p style="color:#64748b;font-size:0.78rem;margin-top:1px;">&#128222; {cliente.telefono}</p>
+                </div>
+                <div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                  <div style="padding:4px 10px;border-radius:50px;background:rgba(124,92,252,0.15);border:1px solid rgba(124,92,252,0.3);color:#a78bfa;font-size:0.72rem;font-weight:700;white-space:nowrap;">
+                    {(cliente.mascotas ?? []).length} {(cliente.mascotas ?? []).length === 1 ? "mascota" : "mascotas"}
+                  </div>
+                  <span style="color:#475569;font-size:0.7rem;">Ver detalles &#8250;</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Mascotas (resumen) -->
+            <div style="padding:1.25rem 1.5rem;">
+              {(cliente.mascotas ?? []).length === 0 ? (
+                <p style="color:#334155;font-size:0.82rem;text-align:center;padding:0.75rem 0;">Sin mascotas registradas</p>
+              ) : (
+                <div style="display:flex;flex-direction:column;gap:0.75rem;">
+                  {(cliente.mascotas ?? []).map((mascota: any) => (
+                    <div style="display:flex;align-items:center;gap:0.75rem;padding:0.75rem 1rem;border-radius:12px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);">
+                      <div style={`width:36px;height:36px;border-radius:10px;background:${colorEspecie(mascota.especie)}22;border:1px solid ${colorEspecie(mascota.especie)}44;display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0;`}>
+                        {iconEspecie(mascota.especie)}
+                      </div>
+                      <div style="flex:1;min-width:0;">
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                          <span style="font-size:0.9rem;font-weight:700;color:#fff;">{mascota.nombre}</span>
+                          <span style={`padding:2px 8px;border-radius:50px;background:${colorEspecie(mascota.especie)}22;color:${colorEspecie(mascota.especie)};font-size:0.68rem;font-weight:700;border:1px solid ${colorEspecie(mascota.especie)}44;`}>
+                            {mascota.especie}
+                          </span>
+                        </div>
+                        <div style="display:flex;gap:1rem;margin-top:3px;flex-wrap:wrap;">
+                          {mascota.raza && <span style="color:#475569;font-size:0.75rem;">{mascota.raza}</span>}
+                          <span style="color:#475569;font-size:0.75rem;">{formatEdad(mascota.edad, mascota.edad_meses)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <div id="noResults" style="display:none;text-align:center;padding:4rem 1rem;">
+        <div style="font-size:3.5rem;margin-bottom:1rem;">&#128269;</div>
+        <p style="color:#64748b;font-size:1rem;margin-bottom:0.5rem;">No se encontraron resultados.</p>
+        <p style="color:#334155;font-size:0.85rem;">Intenta con otro nombre, especie o raza.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- OVERLAY -->
+  <div id="modalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(6px);z-index:100;opacity:0;transition:opacity 0.3s;" onclick="cerrarModal()"></div>
+
+  <!-- PANEL LATERAL -->
+  <div id="modalPanel" style="display:none;position:fixed;top:0;right:0;height:100vh;width:min(520px,100vw);background:#0b1437;border-left:1px solid rgba(255,255,255,0.1);z-index:101;overflow-y:auto;transform:translateX(100%);transition:transform 0.35s cubic-bezier(0.4,0,0.2,1);box-shadow:-20px 0 60px rgba(0,0,0,0.5);">
+    <div style="position:sticky;top:0;z-index:10;background:#0b1437;padding:1.25rem 1.5rem;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;align-items:center;justify-content:space-between;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div id="modalAvatarHeader" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:0.85rem;font-weight:800;color:#fff;"></div>
+        <div>
+          <p id="modalNombreHeader" style="font-size:0.95rem;font-weight:700;color:#fff;line-height:1.2;"></p>
+          <p style="color:#475569;font-size:0.72rem;">Perfil del cliente</p>
+        </div>
+      </div>
+      <button onclick="cerrarModal()" style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:#94a3b8;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;"
+        onmouseover="this.style.background='rgba(255,107,107,0.15)';this.style.color='#ff6b6b'"
+        onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.color='#94a3b8'">&#10005;</button>
+    </div>
+    <div id="modalBody" style="padding:1.75rem 1.5rem;"></div>
+  </div>
+
+  </div> <!-- fin #clientesContent -->
+
+</Layout>
+
+<script>
+  // ── Autenticacion (misma sesion que admin) ───────────────────────
+  const ADMIN_KEY  = "petcare_admin_auth";
+  const ADMIN_PASS = "MIRYUZD190";
+
+  function mostrarClientes() {
+    (document.getElementById("loginScreen")    as HTMLElement).style.display = "none";
+    (document.getElementById("clientesContent") as HTMLElement).style.display = "block";
+  }
+
+  function intentarLoginClientes() {
+    const input   = document.getElementById("clientesPassword") as HTMLInputElement;
+    const errorEl = document.getElementById("loginErrorClientes") as HTMLElement;
+    if (input.value === ADMIN_PASS) {
+      sessionStorage.setItem(ADMIN_KEY, "1");
+      errorEl.style.display = "none";
+      mostrarClientes();
+    } else {
+      input.value = "";
+      errorEl.style.display = "block";
+      input.focus();
+    }
+  }
+
+  function cerrarSesionClientes() {
+    sessionStorage.removeItem(ADMIN_KEY);
+    (document.getElementById("clientesContent") as HTMLElement).style.display = "none";
+    (document.getElementById("loginScreen")     as HTMLElement).style.display = "flex";
+    const pwd = document.getElementById("clientesPassword") as HTMLInputElement;
+    if (pwd) pwd.value = "";
+  }
+
+  (window as any).intentarLoginClientes  = intentarLoginClientes;
+  (window as any).cerrarSesionClientes   = cerrarSesionClientes;
+
+  if (sessionStorage.getItem(ADMIN_KEY) === "1") mostrarClientes();
+
+  // ── Datos desde SSR ──────────────────────────────────────────────
+  const rawData   = document.getElementById("clientesData")?.textContent ?? "[]";
+  const CLIENTES: any[] = JSON.parse(rawData);
+
+  // ── Busqueda fuzzy ───────────────────────────────────────────────
+
+  function norm(s: string): string {
+    return s
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s]/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function levenshtein(a: string, b: string): number {
+    const m = a.length, n = b.length;
+    const dp: number[][] = Array.from({ length: m + 1 }, (_, i) =>
+      Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
+    );
+    for (let i = 1; i <= m; i++)
+      for (let j = 1; j <= n; j++)
+        dp[i][j] = a[i-1] === b[j-1]
+          ? dp[i-1][j-1]
+          : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+    return dp[m][n];
+  }
+
+  function palabraMatch(needle: string, hayWords: string[]): boolean {
+    const maxErr = needle.length < 4 ? 0 : needle.length < 6 ? 1 : 2;
+    if (hayWords.join(" ").includes(needle)) return true;
+    if (maxErr === 0) return false;
+    return hayWords.some(w => levenshtein(needle, w) <= maxErr);
+  }
+
+  function fuzzyMatch(query: string, rawHaystack: string): boolean {
+    const needles  = norm(query).split(" ").filter(Boolean);
+    const hayWords = norm(rawHaystack).split(" ").filter(Boolean);
+    return needles.every(n => palabraMatch(n, hayWords));
+  }
+
+  // ── Buscador ─────────────────────────────────────────────────────
+  const searchInput = document.getElementById("searchInput") as HTMLInputElement;
+  const clearBtn    = document.getElementById("clearSearch") as HTMLButtonElement;
+  const searchHint  = document.getElementById("searchHint")  as HTMLElement;
+  const noResults   = document.getElementById("noResults")   as HTMLElement;
+  const cards       = Array.from(document.querySelectorAll<HTMLElement>(".cliente-card"));
+
+  searchInput?.addEventListener("input", () => {
+    const q = searchInput.value.trim();
+    clearBtn.style.display   = q ? "block" : "none";
+    searchHint.style.display = q.length >= 3 ? "block" : "none";
+    let visible = 0;
+
+    cards.forEach(card => {
+      const hay   = card.dataset.search ?? "";
+      const match = !q || fuzzyMatch(q, hay);
+      card.style.display = match ? "" : "none";
+      if (match) visible++;
+    });
+
+    noResults.style.display = visible === 0 && q ? "block" : "none";
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    searchInput.value        = "";
+    clearBtn.style.display   = "none";
+    searchHint.style.display = "none";
+    noResults.style.display  = "none";
+    cards.forEach(c => (c.style.display = ""));
+    searchInput.focus();
+  });
+
+  // ── Modal ────────────────────────────────────────────────────────
+  const overlay   = document.getElementById("modalOverlay")      as HTMLElement;
+  const panel     = document.getElementById("modalPanel")        as HTMLElement;
+  const avatarHdr = document.getElementById("modalAvatarHeader") as HTMLElement;
+  const nombreHdr = document.getElementById("modalNombreHeader") as HTMLElement;
+  const body      = document.getElementById("modalBody")         as HTMLElement;
+
+  const E_COLOR: Record<string,string> = {
+    Perro:"#7c5cfc", Gato:"#ff6b6b", Ave:"#4ecdc4", Conejo:"#ffd166", Hamster:"#a78bfa"
+  };
+  const E_ICON: Record<string,string> = {
+    Perro:"\uD83D\uDC15", Gato:"\uD83D\uDC08", Ave:"\uD83E\uDD9C",
+    Conejo:"\uD83D\uDC07", Hamster:"\uD83D\uDC39"
+  };
+  const GRADS = [
+    "linear-gradient(135deg,#7c5cfc,#a78bfa)",
+    "linear-gradient(135deg,#ff6b6b,#ffd166)",
+    "linear-gradient(135deg,#4ecdc4,#44a3aa)",
+    "linear-gradient(135deg,#ff6b6b,#a78bfa)",
+    "linear-gradient(135deg,#ffd166,#ff6b6b)",
+    "linear-gradient(135deg,#7c5cfc,#4ecdc4)",
+    "linear-gradient(135deg,#a78bfa,#ff6b6b)",
+    "linear-gradient(135deg,#4ecdc4,#7c5cfc)",
+  ];
+
+  function inits(nombre: string) {
+    return nombre.split(" ").slice(0,2).map(n => n[0]).join("").toUpperCase();
+  }
+  function edadStr(e: any, m: any): string {
+    if (e && e > 0) return `${e} ${e === 1 ? "a\u00f1o" : "a\u00f1os"}`;
+    if (m && m > 0) return `${m} ${m === 1 ? "mes" : "meses"}`;
+    return "No especificada";
+  }
+
+  function abrirModal(clienteId: number) {
+    const idx     = CLIENTES.findIndex((c: any) => c.id === clienteId);
+    const cliente = CLIENTES[idx];
+    if (!cliente) return;
+
+    const grad = GRADS[idx % GRADS.length];
+    const ini  = inits(cliente.nombre);
+    const mascotas: any[] = cliente.mascotas ?? [];
+
+    avatarHdr.textContent      = ini;
+    avatarHdr.style.background = grad;
+    nombreHdr.textContent      = cliente.nombre;
+
+    const mascotasHTML = mascotas.length === 0
+      ? `<p style="color:#334155;font-size:0.85rem;text-align:center;padding:1.5rem 0;">Sin mascotas registradas</p>`
+      : mascotas.map((m: any) => {
+          const color = E_COLOR[m.especie] ?? "#64748b";
+          const icon  = E_ICON[m.especie]  ?? "\uD83D\uDC3E";
+          return `
+            <div style="padding:1.1rem 1.25rem;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);display:flex;gap:1rem;align-items:flex-start;margin-bottom:0.75rem;">
+              <div style="width:44px;height:44px;border-radius:12px;background:${color}22;border:1px solid ${color}44;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">${icon}</div>
+              <div style="flex:1;min-width:0;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                  <span style="font-size:1rem;font-weight:700;color:#fff;">${m.nombre}</span>
+                  <span style="padding:2px 10px;border-radius:50px;background:${color}22;color:${color};font-size:0.7rem;font-weight:700;border:1px solid ${color}44;">${m.especie}</span>
+                </div>
+                <div style="display:grid;grid-template-columns:${m.raza ? '1fr 1fr' : '1fr'};gap:6px;">
+                  ${m.raza ? `<div style="padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);"><p style="color:#475569;font-size:0.67rem;margin-bottom:2px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Raza</p><p style="color:#cbd5e1;font-size:0.82rem;font-weight:600;">${m.raza}</p></div>` : ""}
+                  <div style="padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);">
+                    <p style="color:#475569;font-size:0.67rem;margin-bottom:2px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Edad</p>
+                    <p style="color:#cbd5e1;font-size:0.82rem;font-weight:600;">${edadStr(m.edad, m.edad_meses)}</p>
+                  </div>
+                </div>
+              </div>
+            </div>`;
+        }).join("");
+
+    body.innerHTML = `
+      <div style="padding:1.5rem;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:1.5rem;">
+        <div style="display:flex;align-items:center;gap:1rem;margin-bottom:1.25rem;">
+          <div style="width:60px;height:60px;border-radius:16px;background:${grad};display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:800;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,0.3);">${ini}</div>
+          <div>
+            <h2 style="font-size:1.15rem;font-weight:800;color:#fff;margin-bottom:2px;">${cliente.nombre}</h2>
+            <p style="color:#475569;font-size:0.78rem;">ID #${cliente.id}</p>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);">
+            <span style="font-size:1rem;width:24px;text-align:center;">\u2709\uFE0F</span>
+            <div>
+              <p style="color:#475569;font-size:0.67rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Correo electronico</p>
+              <p style="color:#cbd5e1;font-size:0.85rem;font-weight:500;word-break:break-all;">${cliente.email}</p>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);">
+            <span style="font-size:1rem;width:24px;text-align:center;">\uD83D\uDCDE</span>
+            <div>
+              <p style="color:#475569;font-size:0.67rem;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;">Telefono</p>
+              <p style="color:#cbd5e1;font-size:0.85rem;font-weight:500;">${cliente.telefono}</p>
+            </div>
+          </div>
+          <a href="https://wa.me/52${cliente.telefono}" target="_blank" rel="noopener"
+            style="display:flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;border-radius:10px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.25);color:#25d366;font-size:0.85rem;font-weight:600;text-decoration:none;"
+            onmouseover="this.style.background='rgba(37,211,102,0.2)'"
+            onmouseout="this.style.background='rgba(37,211,102,0.1)'">
+            \uD83D\uDCAC Enviar WhatsApp
+          </a>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:1rem;">
+          <h3 style="font-size:0.95rem;font-weight:700;color:#94a3b8;">Mascotas registradas</h3>
+          <span style="padding:2px 10px;border-radius:50px;background:rgba(124,92,252,0.15);border:1px solid rgba(124,92,252,0.3);color:#a78bfa;font-size:0.72rem;font-weight:700;">${mascotas.length}</span>
+        </div>
+        ${mascotasHTML}
+      </div>`;
+
+    overlay.style.display = "block";
+    panel.style.display   = "block";
+    document.body.style.overflow = "hidden";
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        overlay.style.opacity = "1";
+        panel.style.transform = "translateX(0)";
+      });
+    });
+  }
+
+  (window as any).cerrarModal = function () {
+    overlay.style.opacity = "0";
+    panel.style.transform = "translateX(100%)";
+    document.body.style.overflow = "";
+    setTimeout(() => {
+      overlay.style.display = "none";
+      panel.style.display   = "none";
+    }, 360);
+  };
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") (window as any).cerrarModal();
+  });
+
+  cards.forEach(card => {
+    card.addEventListener("click", () => {
+      abrirModal(parseInt(card.dataset.id ?? "0", 10));
+    });
+  });
+</script>

@@ -1,0 +1,206 @@
+---
+// index.astro — Landing page rediseñada — dark navy/purple (4Paws inspired)
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Inicio" description="Veterinaria PetCare — Cuidamos a tu mejor amigo con amor y tecnología">
+
+  <!-- ══ HERO ════════════════════════════════════════════════════ -->
+  <section style="position:relative;overflow:hidden;min-height:92vh;display:flex;align-items:center;padding:5rem 0;">
+
+    <!-- Orbs de fondo -->
+    <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden;">
+      <div style="position:absolute;top:-120px;right:-100px;width:500px;height:500px;background:radial-gradient(circle,rgba(124,92,252,0.25),transparent 70%);border-radius:50%;filter:blur(60px);"></div>
+      <div style="position:absolute;bottom:-80px;left:-80px;width:400px;height:400px;background:radial-gradient(circle,rgba(255,107,107,0.2),transparent 70%);border-radius:50%;filter:blur(60px);"></div>
+      <div style="position:absolute;top:40%;left:50%;transform:translate(-50%,-50%);width:300px;height:300px;background:radial-gradient(circle,rgba(78,205,196,0.1),transparent 70%);border-radius:50%;filter:blur(40px);"></div>
+    </div>
+
+    <!-- Grid de puntos decorativo -->
+    <div style="position:absolute;inset:0;pointer-events:none;opacity:0.04;background-image:radial-gradient(circle,#fff 1px,transparent 1px);background-size:32px 32px;"></div>
+
+    <div class="max-w-6xl mx-auto px-6 relative w-full">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+
+        <!-- Texto Hero -->
+        <div>
+          <!-- Badge -->
+          <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(124,92,252,0.15);border:1px solid rgba(124,92,252,0.3);color:#a78bfa;font-size:0.8rem;font-weight:600;margin-bottom:2rem;">
+            <span style="width:7px;height:7px;background:#7c5cfc;border-radius:50%;animation:pulse 2s infinite;display:inline-block;box-shadow:0 0 8px #7c5cfc;"></span>
+            Atendiendo con cariño desde 2010
+          </div>
+
+          <h1 style="font-size:clamp(2.8rem,6vw,4.5rem);font-weight:800;line-height:1.1;margin-bottom:1.5rem;letter-spacing:-0.02em;">
+            Tu mascota<br/>merece
+            <span style="background:linear-gradient(135deg,#7c5cfc,#ff6b6b,#ffd166);-webkit-background-clip:text;-webkit-text-fill-color:transparent;display:inline-block;">
+              lo mejor
+            </span>
+          </h1>
+
+          <p style="color:#94a3b8;font-size:1.125rem;line-height:1.75;max-width:480px;margin-bottom:2.5rem;">
+            Agenda citas en segundos, recibe confirmaciones por WhatsApp y confía en nuestro equipo de veterinarios certificados.
+          </p>
+
+          <!-- Botones CTA -->
+          <div style="display:flex;flex-wrap:wrap;gap:1rem;">
+            <a href="/citas"
+              style="display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:50px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);color:#fff;font-weight:700;font-size:1rem;text-decoration:none;box-shadow:0 8px 24px rgba(124,92,252,0.4);transition:all 0.25s;"
+              onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 12px 32px rgba(124,92,252,0.55)'"
+              onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 8px 24px rgba(124,92,252,0.4)'">
+              📅 Agendar Cita
+            </a>
+            <a href="/cancelar"
+              style="display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:50px;background:rgba(255,255,255,0.06);color:#fff;font-weight:600;font-size:1rem;text-decoration:none;border:1px solid rgba(255,255,255,0.12);transition:all 0.25s;"
+              onmouseover="this.style.background='rgba(255,255,255,0.1)';this.style.transform='translateY(-2px)'"
+              onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.transform='translateY(0)'">
+              🗓️ Ver mi cita
+            </a>
+          </div>
+
+          <!-- Redes sociales decorativas -->
+          <div style="margin-top:3rem;display:flex;align-items:center;gap:1rem;">
+            <span style="color:#334155;font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;">Síguenos</span>
+            <div style="flex:1;height:1px;background:rgba(255,255,255,0.06);"></div>
+            {["📘","📸","🐦"].map(icon => (
+              <button style="width:36px;height:36px;border-radius:10px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center;font-size:1rem;cursor:pointer;transition:all 0.2s;"
+                onmouseover="this.style.background='rgba(124,92,252,0.2)';this.style.borderColor='rgba(124,92,252,0.4)'"
+                onmouseout="this.style.background='rgba(255,255,255,0.06)';this.style.borderColor='rgba(255,255,255,0.08)'"
+              >{icon}</button>
+            ))}
+          </div>
+        </div>
+
+        <!-- Cards decorativas (derecha) -->
+        <div style="position:relative;height:480px;display:none;" class="lg:block">
+
+          <!-- Card principal: cita del día -->
+          <div style="position:absolute;top:0;right:0;width:300px;padding:1.5rem;border-radius:20px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(20px);box-shadow:0 20px 60px rgba(0,0,0,0.3);">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;">
+              <div style="width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);display:flex;align-items:center;justify-content:center;font-size:1.4rem;">🐕</div>
+              <div>
+                <p style="font-weight:700;font-size:0.95rem;">Max · Labrador</p>
+                <p style="color:#64748b;font-size:0.78rem;">Dueño: Carlos López</p>
+              </div>
+              <span style="margin-left:auto;padding:4px 10px;border-radius:50px;background:rgba(78,205,196,0.15);color:#4ecdc4;font-size:0.7rem;font-weight:700;border:1px solid rgba(78,205,196,0.3);">Confirmada</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+              <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);">
+                <p style="color:#475569;font-size:0.7rem;margin-bottom:3px;">Fecha</p>
+                <p style="font-weight:600;font-size:0.85rem;">22 Feb 2026</p>
+              </div>
+              <div style="padding:10px 12px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);">
+                <p style="color:#475569;font-size:0.7rem;margin-bottom:3px;">Hora</p>
+                <p style="font-weight:600;font-size:0.85rem;">10:00 AM</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card stats -->
+          <div style="position:absolute;bottom:60px;left:0;width:220px;padding:1.25rem;border-radius:20px;background:linear-gradient(135deg,rgba(124,92,252,0.2),rgba(255,107,107,0.15));border:1px solid rgba(124,92,252,0.25);backdrop-filter:blur(20px);">
+            <p style="color:#94a3b8;font-size:0.75rem;margin-bottom:0.75rem;font-weight:600;">Pacientes este mes</p>
+            <p style="font-size:2.25rem;font-weight:800;background:linear-gradient(90deg,#7c5cfc,#ff6b6b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">248</p>
+            <p style="color:#4ecdc4;font-size:0.75rem;font-weight:600;">↑ +12% vs mes anterior</p>
+          </div>
+
+          <!-- Card WhatsApp -->
+          <div style="position:absolute;top:200px;right:-20px;width:220px;padding:1.25rem;border-radius:20px;background:rgba(37,211,102,0.1);border:1px solid rgba(37,211,102,0.2);backdrop-filter:blur(20px);">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.5rem;">
+              <div style="width:32px;height:32px;border-radius:8px;background:rgba(37,211,102,0.2);display:flex;align-items:center;justify-content:center;">📲</div>
+              <p style="font-weight:700;font-size:0.85rem;">Notificación enviada</p>
+            </div>
+            <p style="color:#64748b;font-size:0.75rem;">Confirmación por WhatsApp enviada a Max ✓</p>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ STATS ══════════════════════════════════════════════════ -->
+  <section style="padding:2rem 0 4rem;">
+    <div class="max-w-5xl mx-auto px-6">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;">
+        {[
+          { num: "2,500+", label: "Pacientes felices", icon: "😊", color: "#7c5cfc" },
+          { num: "15",     label: "Veterinarios expertos", icon: "👨‍⚕️", color: "#ff6b6b" },
+          { num: "99%",    label: "Satisfacción", icon: "⭐", color: "#4ecdc4" },
+        ].map(stat => (
+          <div style={`padding:1.75rem 2rem;border-radius:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);text-align:center;transition:all 0.3s;`}
+            onmouseover={`this.style.background='rgba(255,255,255,0.07)';this.style.transform='translateY(-4px)';`}
+            onmouseout={`this.style.background='rgba(255,255,255,0.04)';this.style.transform='translateY(0)';`}
+          >
+            <div style={`font-size:2rem;margin-bottom:0.75rem;`}>{stat.icon}</div>
+            <div style={`font-size:2.5rem;font-weight:800;background:linear-gradient(135deg,${stat.color},#fff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;`}>{stat.num}</div>
+            <div style="color:#64748b;font-size:0.875rem;margin-top:0.25rem;">{stat.label}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SERVICIOS ══════════════════════════════════════════════ -->
+  <section style="padding:4rem 0 6rem;">
+    <div class="max-w-6xl mx-auto px-6">
+      <div style="text-align:center;margin-bottom:4rem;">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(255,107,107,0.12);border:1px solid rgba(255,107,107,0.25);color:#ff6b6b;font-size:0.8rem;font-weight:600;margin-bottom:1.25rem;">
+          🏥 Lo que ofrecemos
+        </div>
+        <h2 style="font-size:clamp(2rem,4vw,2.75rem);font-weight:800;margin-bottom:1rem;">Nuestros Servicios</h2>
+        <p style="color:#64748b;font-size:1.05rem;max-width:440px;margin:0 auto;">Todo lo que tu mascota necesita, en un solo lugar.</p>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:1.25rem;">
+        {[
+          { icon: "💉", title: "Vacunación", desc: "Programa completo de vacunas con seguimiento personalizado para perros y gatos.", color: "#7c5cfc" },
+          { icon: "🔬", title: "Diagnóstico", desc: "Análisis clínicos y estudios de imagen con equipos de última generación.", color: "#ff6b6b" },
+          { icon: "🏥", title: "Cirugía", desc: "Procedimientos quirúrgicos con anestesiología especializada y cuidados postoperatorios.", color: "#4ecdc4" },
+          { icon: "🦷", title: "Odontología", desc: "Limpieza dental, extracciones y tratamientos para la salud bucal de tu mascota.", color: "#ffd166" },
+          { icon: "🛁", title: "Grooming", desc: "Baño, corte y estética para que tu mascota luzca y se sienta increíble.", color: "#a78bfa" },
+          { icon: "🍎", title: "Nutrición", desc: "Planes alimenticios personalizados según la raza, edad y condición de tu mascota.", color: "#ff6b6b" },
+        ].map(s => (
+          <div style="padding:1.75rem;border-radius:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);transition:all 0.3s;cursor:default;"
+               onmouseover={`this.style.background='rgba(255,255,255,0.07)';this.style.borderColor='${s.color}33';this.style.transform='translateY(-4px)';this.style.boxShadow='0 16px 40px rgba(0,0,0,0.25)';`}
+               onmouseout="this.style.background='rgba(255,255,255,0.04)';this.style.borderColor='rgba(255,255,255,0.07)';this.style.transform='translateY(0)';this.style.boxShadow='none';">
+            <div style={`width:52px;height:52px;border-radius:14px;background:${s.color}22;border:1px solid ${s.color}44;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:1.25rem;`}>
+              {s.icon}
+            </div>
+            <h3 style="font-size:1.05rem;font-weight:700;margin-bottom:0.5rem;">{s.title}</h3>
+            <p style="color:#64748b;font-size:0.875rem;line-height:1.6;">{s.desc}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CTA FINAL ══════════════════════════════════════════════ -->
+  <section style="padding:0 0 6rem;">
+    <div class="max-w-5xl mx-auto px-6">
+      <div style="position:relative;padding:4rem;border-radius:28px;background:linear-gradient(135deg,rgba(124,92,252,0.3),rgba(255,107,107,0.2));border:1px solid rgba(124,92,252,0.3);overflow:hidden;text-align:center;">
+        <!-- Orb fondo -->
+        <div style="position:absolute;top:-60px;left:50%;transform:translateX(-50%);width:300px;height:300px;background:radial-gradient(circle,rgba(124,92,252,0.3),transparent 70%);border-radius:50%;pointer-events:none;"></div>
+        <div style="position:relative;">
+          <h2 style="font-size:clamp(1.75rem,3.5vw,2.5rem);font-weight:800;margin-bottom:1rem;">¿Listo para agendar? 🐾</h2>
+          <p style="color:#94a3b8;font-size:1.05rem;margin-bottom:2rem;max-width:450px;margin-left:auto;margin-right:auto;">
+            Agenda en menos de 2 minutos y recibe confirmación instantánea por WhatsApp.
+          </p>
+          <a href="/citas"
+            style="display:inline-flex;align-items:center;gap:8px;padding:14px 36px;border-radius:50px;background:#fff;color:#7c5cfc;font-weight:800;font-size:1rem;text-decoration:none;box-shadow:0 8px 24px rgba(0,0,0,0.25);transition:all 0.25s;"
+            onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 14px 36px rgba(0,0,0,0.35)'"
+            onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 8px 24px rgba(0,0,0,0.25)'">
+            📅 Agendar ahora — es gratis
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <style>
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:block { display: block !important; }
+    }
+  </style>
+
+</Layout>

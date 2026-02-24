@@ -1,0 +1,481 @@
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Mis Citas" description="Gestiona tus citas en PetCare Veterinaria">
+
+  <style>
+    .dark-input {
+      width: 100%; padding: 12px 16px; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.05);
+      color: #fff; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.9rem;
+      outline: none; transition: all 0.2s; box-sizing: border-box;
+    }
+    .dark-input::placeholder { color: #475569; }
+    .dark-input:focus {
+      border-color: rgba(245,158,11,0.5); background: rgba(245,158,11,0.06);
+      box-shadow: 0 0 0 3px rgba(245,158,11,0.12);
+    }
+    .dark-label {
+      display: block; font-size: 0.72rem; font-weight: 600; color: #64748b;
+      margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .cita-card {
+      padding: 1.1rem 1.25rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      transition: background 0.2s, border-color 0.2s;
+    }
+    .cita-card.solo { border-radius: 16px; margin-bottom: 0.75rem; }
+    .cita-card.top  { border-radius: 16px 16px 0 0; border-bottom: none; margin-bottom: 0; }
+    .cita-card.clickable { cursor: pointer; }
+    .cita-card.clickable:hover { background: rgba(255,255,255,0.07); border-color: rgba(245,158,11,0.3); }
+    .mgmt-tab-btn {
+      padding: 8px 0; border-radius: 10px; font-size: 0.8rem;
+      font-weight: 700; border: none; cursor: pointer; transition: all 0.2s;
+      font-family: 'Plus Jakarta Sans', sans-serif; flex: 1;
+    }
+  </style>
+
+  <div style="max-width:640px;margin:0 auto;padding:4rem 1.5rem;">
+
+    <!-- Encabezado -->
+    <div style="text-align:center;margin-bottom:2.5rem;">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.25);color:#fbbf24;font-size:0.8rem;font-weight:600;margin-bottom:1.25rem;">
+        &#128197; Gestion de citas
+      </div>
+      <h1 style="font-size:2.5rem;font-weight:800;margin-bottom:0.75rem;">Mis Citas</h1>
+      <p style="color:#64748b;font-size:1rem;">Ingresa tu correo electronico o numero de telefono para ver y gestionar tus citas.</p>
+    </div>
+
+    <!-- PASO 1: buscar -->
+    <div id="stepEmail" style="padding:1.75rem;border-radius:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:1.5rem;">
+      <label class="dark-label" for="emailInput">Correo electronico o telefono</label>
+      <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+        <input
+          type="text"
+          id="emailInput"
+          placeholder="ejemplo@correo.com o 5512345678"
+          class="dark-input"
+          style="flex:1;"
+          onkeydown="if(event.key==='Enter') buscarCitas()"
+        />
+        <button id="btnBuscar"
+          style="padding:12px 24px;border-radius:14px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;font-weight:700;font-size:0.875rem;border:none;cursor:pointer;white-space:nowrap;box-shadow:0 4px 14px rgba(245,158,11,0.3);transition:all 0.2s;"
+          onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'"
+          onclick="buscarCitas()">
+          Buscar
+        </button>
+      </div>
+      <div id="emailError" style="display:none;margin-top:0.75rem;padding:10px 14px;border-radius:12px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.82rem;font-weight:600;"></div>
+    </div>
+
+    <!-- PASO 2: lista con gestion inline -->
+    <div id="stepLista" style="display:none;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem;">
+        <h2 id="listaTitulo" style="font-size:1rem;font-weight:700;color:#94a3b8;"></h2>
+        <button onclick="volverEmail()"
+          style="font-size:0.78rem;color:#475569;background:none;border:none;cursor:pointer;font-weight:600;"
+          onmouseover="this.style.color='#a78bfa'" onmouseout="this.style.color='#475569'">
+          &#8592; Nueva busqueda
+        </button>
+      </div>
+      <div id="listaCitas"></div>
+    </div>
+
+  </div>
+</Layout>
+
+<script>
+  const API = "http://localhost:8000";
+  let todasMisCitas: any[] = [];
+  let expandedId: number | null = null;
+  let slotSeleccionado = "";
+  let cachedSlots: any[] = [];
+
+  function g(id: string) { return document.getElementById(id) as HTMLElement; }
+
+  function badgeStyle(estado: string): string {
+    const m: Record<string, string> = {
+      pendiente:  "background:rgba(245,158,11,0.15);color:#fbbf24;border:1px solid rgba(245,158,11,0.3);",
+      confirmada: "background:rgba(78,205,196,0.15);color:#4ecdc4;border:1px solid rgba(78,205,196,0.3);",
+      cancelada:  "background:rgba(248,113,113,0.15);color:#f87171;border:1px solid rgba(248,113,113,0.3);",
+    };
+    return m[estado] ?? "background:rgba(255,255,255,0.08);color:#94a3b8;border:1px solid rgba(255,255,255,0.12);";
+  }
+
+  function fmt(fecha: string): string {
+    const [y, m, d] = fecha.split("-");
+    return `${d}/${m}/${y}`;
+  }
+
+  // ── PASO 1 ──────────────────────────────────────────────────────────────────
+  async function buscarCitas() {
+    const errEl = g("emailError");
+    const q     = (g("emailInput") as HTMLInputElement).value.trim();
+    if (!q) {
+      errEl.textContent   = "Ingresa tu correo electronico o numero de telefono.";
+      errEl.style.display = "block";
+      return;
+    }
+    errEl.style.display = "none";
+    const btn = g("btnBuscar") as HTMLButtonElement;
+    btn.textContent = "Buscando...";
+    btn.disabled    = true;
+    try {
+      const res = await fetch(`${API}/mis-citas?q=${encodeURIComponent(q)}`);
+      if (!res.ok) {
+        const err    = await res.json();
+        const errMsg = typeof err.detail === "string"
+          ? err.detail
+          : Array.isArray(err.detail)
+            ? (err.detail[0]?.msg ?? "Error de validacion.")
+            : "No se encontraron citas.";
+        errEl.textContent   = errMsg;
+        errEl.style.display = "block";
+        return;
+      }
+      todasMisCitas = await res.json();
+      mostrarLista();
+    } catch {
+      errEl.textContent   = "No se pudo conectar con el servidor.";
+      errEl.style.display = "block";
+    } finally {
+      btn.textContent = "Buscar";
+      btn.disabled    = false;
+    }
+  }
+
+  // ── PASO 2 — lista con gestion inline (acordeon) ───────────────────────────
+  function mostrarLista() {
+    g("stepEmail").style.display = "none";
+    expandedId = null; slotSeleccionado = ""; cachedSlots = [];
+
+    const hoy = new Date().toISOString().split("T")[0];
+    const ordenadas = [...todasMisCitas].sort((a, b) => {
+      const aViva = a.estado !== "cancelada" && a.fecha >= hoy;
+      const bViva = b.estado !== "cancelada" && b.fecha >= hoy;
+      if (aViva && !bViva) return -1;
+      if (!aViva && bViva) return  1;
+      return a.fecha < b.fecha ? -1 : 1;
+    });
+
+    g("listaTitulo").textContent = `${ordenadas.length} cita${ordenadas.length !== 1 ? "s" : ""} encontrada${ordenadas.length !== 1 ? "s" : ""}`;
+
+    const container = g("listaCitas");
+
+    if (ordenadas.length === 0) {
+      container.innerHTML = `
+        <div style="text-align:center;padding:3rem 1rem;">
+          <div style="font-size:3rem;margin-bottom:1rem;">&#128197;</div>
+          <p style="color:#64748b;font-size:0.95rem;margin-bottom:1.25rem;">No tienes citas registradas.</p>
+          <a href="/citas" style="display:inline-flex;padding:10px 24px;border-radius:50px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);color:#fff;font-weight:600;font-size:0.875rem;text-decoration:none;">Agendar cita</a>
+        </div>`;
+      g("stepLista").style.display = "block";
+      return;
+    }
+
+    container.innerHTML = "";
+
+    ordenadas.forEach((c: any) => {
+      const esCancelada = c.estado === "cancelada";
+      const esPasada    = c.fecha < hoy;
+      const gestionable = !esCancelada && !esPasada;
+      const dim         = (esCancelada || esPasada) ? "opacity:0.55;" : "";
+      const nombreMasc  = c.mascota?.nombre ?? `Mascota #${c.mascota_id}`;
+
+      const wrapper = document.createElement("div");
+      wrapper.id = `wrapper-${c.id}`;
+      wrapper.style.marginBottom = "0.75rem";
+
+      // ── Card header
+      const card = document.createElement("div");
+      card.className = `cita-card solo${gestionable ? " clickable" : ""}`;
+      card.dataset.id = String(c.id);
+      card.style.cssText = dim;
+      card.innerHTML = `
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:0.6rem;">
+          <div>
+            <p style="font-size:0.95rem;font-weight:700;color:#fff;margin-bottom:2px;">${nombreMasc}</p>
+            <p style="color:#64748b;font-size:0.78rem;">${c.motivo ?? "Sin motivo"}</p>
+          </div>
+          <span id="badge-${c.id}" style="padding:3px 11px;border-radius:50px;font-size:0.7rem;font-weight:700;${badgeStyle(c.estado)}flex-shrink:0;margin-left:8px;">${c.estado}</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:1rem;">
+          <span style="font-size:0.8rem;color:#94a3b8;">&#128197; ${fmt(c.fecha)}</span>
+          <span style="font-size:0.8rem;color:#94a3b8;">&#128336; ${c.hora}</span>
+          ${gestionable
+            ? `<span id="arrow-${c.id}" style="margin-left:auto;font-size:0.72rem;color:#475569;font-weight:600;">Gestionar &#8250;</span>`
+            : `<span style="margin-left:auto;font-size:0.72rem;color:#374151;font-weight:600;">${esCancelada ? "Cancelada" : "Pasada"}</span>`
+          }
+        </div>`;
+
+      if (gestionable) card.addEventListener("click", () => toggleGestion(c.id));
+
+      // ── Panel inline de gestion
+      const panel = document.createElement("div");
+      panel.id = `panel-${c.id}`;
+      panel.style.cssText = "display:none;padding:1.25rem;border-radius:0 0 16px 16px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);border-top:1px solid rgba(255,255,255,0.05);";
+      panel.innerHTML = `
+        <!-- Tabs cancelar / reprogramar -->
+        <div id="tabsDiv-${c.id}" style="display:flex;gap:0.5rem;margin-bottom:1rem;padding:4px;border-radius:12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+          <button id="tabCancelBtn-${c.id}" class="mgmt-tab-btn"
+            style="background:rgba(248,113,113,0.15);color:#f87171;"
+            onclick="setMgmtTab(${c.id},'cancelar')">&#10060; Cancelar</button>
+          <button id="tabRepBtn-${c.id}" class="mgmt-tab-btn"
+            style="background:rgba(255,255,255,0.04);color:#475569;"
+            onclick="setMgmtTab(${c.id},'reprogramar')">&#128260; Reprogramar</button>
+        </div>
+
+        <!-- Panel: Cancelar -->
+        <div id="tabCancelar-${c.id}">
+          <textarea id="motivo-${c.id}" rows="2" placeholder="Motivo de cancelacion..." class="dark-input"
+            style="border-color:rgba(248,113,113,0.2);resize:none;margin-bottom:0.75rem;"></textarea>
+          <button onclick="cancelarCita(${c.id})"
+            style="width:100%;padding:11px;border-radius:12px;background:rgba(248,113,113,0.15);color:#f87171;font-weight:700;font-size:0.875rem;border:1px solid rgba(248,113,113,0.25);cursor:pointer;transition:all 0.2s;font-family:inherit;"
+            onmouseover="this.style.background='rgba(248,113,113,0.25)'" onmouseout="this.style.background='rgba(248,113,113,0.15)'">
+            Confirmar cancelacion
+          </button>
+        </div>
+
+        <!-- Panel: Reprogramar -->
+        <div id="tabReprogramar-${c.id}" style="display:none;">
+          <label class="dark-label">Nueva fecha</label>
+          <input type="date" id="nuevaFecha-${c.id}" class="dark-input"
+            style="color-scheme:dark;margin-top:0.35rem;margin-bottom:0.75rem;" />
+          <div style="display:flex;gap:1rem;font-size:0.72rem;color:#64748b;margin-bottom:0.75rem;">
+            <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,0.15);margin-right:4px;"></span>Disponible</span>
+            <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;margin-right:4px;"></span>Seleccionado</span>
+            <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#f87171;margin-right:4px;"></span>Lleno</span>
+          </div>
+          <div id="loadingSlots-${c.id}" style="display:none;text-align:center;color:#64748b;font-size:0.8rem;padding:0.5rem 0;">&#9203; Cargando horarios...</div>
+          <div id="gridSlots-${c.id}" style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.5rem;margin-bottom:0.75rem;"></div>
+          <div id="resumenSlot-${c.id}" style="display:none;margin-bottom:0.75rem;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.2);color:#fbbf24;font-size:0.8rem;font-weight:600;"></div>
+          <div id="sugerencia-${c.id}" style="display:none;margin-bottom:0.75rem;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);color:#fbbf24;font-size:0.78rem;"></div>
+          <button onclick="reprogramarCita(${c.id})"
+            style="width:100%;padding:11px;border-radius:12px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;font-weight:700;font-size:0.875rem;border:none;cursor:pointer;box-shadow:0 4px 12px rgba(245,158,11,0.3);transition:all 0.2s;font-family:inherit;"
+            onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">
+            Confirmar nueva fecha
+          </button>
+        </div>
+
+        <!-- Exito inline -->
+        <div id="exitoPanel-${c.id}" style="display:none;padding:1.25rem;border-radius:14px;background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.25);text-align:center;">
+          <p id="exitoTexto-${c.id}" style="font-weight:700;color:#4ecdc4;font-size:0.95rem;margin-bottom:1rem;"></p>
+          <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;">
+            <a id="exitoWA-${c.id}" href="#" target="_blank"
+              style="display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:50px;background:rgba(37,211,102,0.15);color:#25d366;border:1px solid rgba(37,211,102,0.3);font-weight:700;font-size:0.8rem;text-decoration:none;"
+              onmouseover="this.style.background='rgba(37,211,102,0.25)'" onmouseout="this.style.background='rgba(37,211,102,0.15)'">
+              &#128172; WhatsApp
+            </a>
+            <button onclick="cerrarPanel(${c.id})"
+              style="padding:8px 18px;border-radius:50px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#94a3b8;font-weight:600;font-size:0.8rem;cursor:pointer;font-family:inherit;transition:all 0.2s;"
+              onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='rgba(255,255,255,0.06)'">
+              Cerrar
+            </button>
+          </div>
+        </div>`;
+
+      // Listener de cambio de fecha para este panel
+      panel.querySelector(`#nuevaFecha-${c.id}`)!.addEventListener("change", async (e) => {
+        const fecha = (e.target as HTMLInputElement).value;
+        if (!fecha) return;
+        slotSeleccionado = "";
+        g(`resumenSlot-${c.id}`).style.display = "none";
+        g(`loadingSlots-${c.id}`).style.display = "block";
+        const res  = await fetch(`${API}/citas/disponibilidad?fecha=${fecha}`);
+        const data = await res.json();
+        g(`loadingSlots-${c.id}`).style.display = "none";
+        cachedSlots = data.slots;
+        renderSlotsInline(c.id, fecha);
+      });
+
+      wrapper.appendChild(card);
+      wrapper.appendChild(panel);
+      container.appendChild(wrapper);
+    });
+
+    g("stepLista").style.display = "block";
+  }
+
+  // ── Slot grid ───────────────────────────────────────────────────────────────
+  const SLOT = {
+    base:     "padding:9px 0;border-radius:10px;font-size:0.75rem;font-weight:700;border:1.5px solid;cursor:pointer;width:100%;transition:all 0.15s;font-family:inherit;",
+    avail:    "background:rgba(255,255,255,0.06);color:#94a3b8;border-color:rgba(255,255,255,0.1);",
+    selected: "background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;border-color:#f59e0b;box-shadow:0 3px 10px rgba(245,158,11,0.4);",
+    full:     "background:rgba(248,113,113,0.08);color:#f87171;border-color:rgba(248,113,113,0.2);cursor:not-allowed;opacity:0.65;",
+  };
+
+  function renderSlotsInline(citaId: number, fecha: string) {
+    const grid = g(`gridSlots-${citaId}`);
+    grid.innerHTML = "";
+    cachedSlots.forEach((slot: any) => {
+      const btn   = document.createElement("button");
+      const isSel = slotSeleccionado === slot.hora;
+      btn.style.cssText = SLOT.base + (slot.lleno ? SLOT.full : isSel ? SLOT.selected : SLOT.avail);
+      btn.innerHTML     = slot.lleno ? `${slot.hora}<br><small style="font-weight:400">Lleno</small>` : slot.hora;
+      btn.disabled      = slot.lleno;
+      if (!slot.lleno) {
+        btn.addEventListener("mouseenter", () => { if (slotSeleccionado !== slot.hora) { btn.style.background = "rgba(255,255,255,0.12)"; btn.style.color = "#fff"; } });
+        btn.addEventListener("mouseleave", () => { if (slotSeleccionado !== slot.hora) { btn.style.background = "rgba(255,255,255,0.06)"; btn.style.color = "#94a3b8"; } });
+        btn.addEventListener("click", () => {
+          slotSeleccionado = slot.hora;
+          const r = g(`resumenSlot-${citaId}`);
+          r.textContent   = `Nuevo horario: ${fmt(fecha)} a las ${slot.hora}`;
+          r.style.display = "block";
+          renderSlotsInline(citaId, fecha);
+        });
+      }
+      grid.appendChild(btn);
+    });
+  }
+
+  // ── Acordeon ────────────────────────────────────────────────────────────────
+  function toggleGestion(id: number) {
+    if (expandedId === id) { cerrarPanel(id); } else {
+      if (expandedId !== null) cerrarPanel(expandedId);
+      abrirPanel(id);
+    }
+  }
+
+  function abrirPanel(id: number) {
+    const panel = g(`panel-${id}`);
+    const card  = document.querySelector(`[data-id="${id}"]`) as HTMLElement;
+    panel.style.display = "block";
+    card.className = "cita-card top clickable";
+    const arrow = g(`arrow-${id}`);
+    if (arrow) { arrow.innerHTML = "Cerrar &#8249;"; arrow.style.color = "#a78bfa"; }
+    expandedId = id;
+    slotSeleccionado = ""; cachedSlots = [];
+    // Reset estado del panel
+    g(`exitoPanel-${id}`).style.display  = "none";
+    g(`tabsDiv-${id}`).style.display     = "flex";
+    g(`tabCancelar-${id}`).style.display = "block";
+    g(`tabReprogramar-${id}`).style.display = "none";
+    g(`tabCancelBtn-${id}`).style.background = "rgba(248,113,113,0.15)";
+    g(`tabCancelBtn-${id}`).style.color      = "#f87171";
+    g(`tabRepBtn-${id}`).style.background    = "rgba(255,255,255,0.04)";
+    g(`tabRepBtn-${id}`).style.color         = "#475569";
+    (g(`motivo-${id}`) as HTMLTextAreaElement).value = "";
+    (g(`nuevaFecha-${id}`) as HTMLInputElement).value = "";
+    g(`gridSlots-${id}`).innerHTML = "";
+    g(`resumenSlot-${id}`).style.display = "none";
+    g(`sugerencia-${id}`).style.display  = "none";
+  }
+
+  function cerrarPanel(id: number) {
+    const panel = g(`panel-${id}`);
+    const card  = document.querySelector(`[data-id="${id}"]`) as HTMLElement;
+    if (panel) panel.style.display = "none";
+    if (card) card.className = "cita-card solo clickable";
+    const arrow = g(`arrow-${id}`);
+    if (arrow) { arrow.innerHTML = "Gestionar &#8250;"; arrow.style.color = "#475569"; }
+    if (expandedId === id) expandedId = null;
+  }
+
+  // ── Tabs gestion ────────────────────────────────────────────────────────────
+  function setMgmtTab(id: number, tab: "cancelar" | "reprogramar") {
+    if (tab === "cancelar") {
+      g(`tabCancelar-${id}`).style.display    = "block";
+      g(`tabReprogramar-${id}`).style.display = "none";
+      g(`tabCancelBtn-${id}`).style.background = "rgba(248,113,113,0.15)";
+      g(`tabCancelBtn-${id}`).style.color      = "#f87171";
+      g(`tabRepBtn-${id}`).style.background    = "rgba(255,255,255,0.04)";
+      g(`tabRepBtn-${id}`).style.color         = "#475569";
+    } else {
+      g(`tabCancelar-${id}`).style.display    = "none";
+      g(`tabReprogramar-${id}`).style.display = "block";
+      g(`tabCancelBtn-${id}`).style.background = "rgba(255,255,255,0.04)";
+      g(`tabCancelBtn-${id}`).style.color      = "#475569";
+      g(`tabRepBtn-${id}`).style.background    = "rgba(245,158,11,0.15)";
+      g(`tabRepBtn-${id}`).style.color         = "#fbbf24";
+    }
+  }
+
+  // ── Cancelar cita ───────────────────────────────────────────────────────────
+  async function cancelarCita(id: number) {
+    const motivo = (g(`motivo-${id}`) as HTMLTextAreaElement).value.trim();
+    if (!motivo) { alert("Por favor ingresa el motivo de cancelacion."); return; }
+    const cita = todasMisCitas.find((c: any) => c.id === id);
+    if (!cita) return;
+
+    const res = await fetch(`${API}/citas/${id}/cancelar`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motivo_cancelacion: motivo }),
+    });
+    if (!res.ok) { alert("Error al cancelar la cita."); return; }
+
+    const idx = todasMisCitas.findIndex((c: any) => c.id === id);
+    if (idx >= 0) todasMisCitas[idx].estado = "cancelada";
+    const badge = g(`badge-${id}`);
+    badge.textContent   = "cancelada";
+    badge.style.cssText = badgeStyle("cancelada");
+
+    const tel = "52" + (cita.cliente?.telefono ?? "").replace(/\D/g, "");
+    const msg = encodeURIComponent(
+      `Hola ${cita.cliente?.nombre ?? ""}, tu cita para ${cita.mascota?.nombre ?? "tu mascota"} ` +
+      `del ${fmt(cita.fecha)} a las ${cita.hora} ha sido cancelada. Motivo: ${motivo}. Esperamos verte pronto.`
+    );
+    g(`tabsDiv-${id}`).style.display        = "none";
+    g(`tabCancelar-${id}`).style.display    = "none";
+    g(`exitoTexto-${id}`).textContent       = "Cita cancelada correctamente.";
+    (g(`exitoWA-${id}`) as HTMLAnchorElement).href = `https://wa.me/${tel}?text=${msg}`;
+    g(`exitoPanel-${id}`).style.display     = "block";
+  }
+
+  // ── Reprogramar cita ────────────────────────────────────────────────────────
+  async function reprogramarCita(id: number) {
+    const nuevaFecha = (g(`nuevaFecha-${id}`) as HTMLInputElement).value;
+    if (!nuevaFecha || !slotSeleccionado) { alert("Selecciona la nueva fecha y hora."); return; }
+
+    const res = await fetch(`${API}/citas/${id}/reprogramar`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nueva_fecha: nuevaFecha, nueva_hora: slotSeleccionado }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      const sug = g(`sugerencia-${id}`);
+      sug.textContent = data.detail?.sugerencia
+        ? `Ese horario esta lleno. Siguiente disponible: ${data.detail.sugerencia.fecha} a las ${data.detail.sugerencia.hora}`
+        : (data.detail?.mensaje ?? data.detail ?? "No se pudo reprogramar.");
+      sug.style.display = "block";
+      return;
+    }
+
+    const idx = todasMisCitas.findIndex((c: any) => c.id === id);
+    if (idx >= 0) {
+      todasMisCitas[idx].fecha  = nuevaFecha;
+      todasMisCitas[idx].hora   = slotSeleccionado;
+      todasMisCitas[idx].estado = "pendiente";
+    }
+    const badge = g(`badge-${id}`);
+    badge.textContent   = "pendiente";
+    badge.style.cssText = badgeStyle("pendiente");
+
+    g(`tabsDiv-${id}`).style.display        = "none";
+    g(`tabReprogramar-${id}`).style.display = "none";
+    g(`sugerencia-${id}`).style.display     = "none";
+    g(`exitoTexto-${id}`).textContent       = `Cita reprogramada al ${fmt(nuevaFecha)} a las ${slotSeleccionado}.`;
+    (g(`exitoWA-${id}`) as HTMLAnchorElement).href = data.whatsapp_link ?? "#";
+    g(`exitoPanel-${id}`).style.display     = "block";
+  }
+
+  // ── Navegacion ──────────────────────────────────────────────────────────────
+  function volverEmail() {
+    g("stepLista").style.display = "none";
+    g("stepEmail").style.display = "block";
+    (g("emailInput") as HTMLInputElement).focus();
+  }
+
+  // Exponer al window para los onclick inline del HTML generado
+  (window as any).buscarCitas     = buscarCitas;
+  (window as any).cancelarCita    = cancelarCita;
+  (window as any).reprogramarCita = reprogramarCita;
+  (window as any).toggleGestion   = toggleGestion;
+  (window as any).cerrarPanel     = cerrarPanel;
+  (window as any).setMgmtTab      = setMgmtTab;
+  (window as any).volverEmail     = volverEmail;
+</script>

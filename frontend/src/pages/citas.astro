@@ -1,0 +1,579 @@
+---
+// citas.astro — Agendar o reprogramar una cita — dark theme 4Paws
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Citas" description="Agenda o reprograma tu cita en PetCare Veterinaria">
+
+  <!-- Estilos dark para inputs -->
+  <style>
+    .dark-input {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.05);
+      color: #fff;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: all 0.2s;
+    }
+    .dark-input::placeholder { color: #475569; }
+    .dark-input:focus {
+      border-color: rgba(124,92,252,0.5);
+      background: rgba(124,92,252,0.08);
+      box-shadow: 0 0 0 3px rgba(124,92,252,0.15);
+    }
+    .dark-input option { background: #111c44; color: #fff; }
+    .dark-card {
+      padding: 2rem;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 1.25rem;
+    }
+    .dark-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .tab-active {
+      background: linear-gradient(135deg,#7c5cfc,#a78bfa) !important;
+      color: #fff !important;
+      box-shadow: 0 4px 14px rgba(124,92,252,0.35) !important;
+    }
+    .tab-inactive {
+      background: rgba(255,255,255,0.05) !important;
+      color: #94a3b8 !important;
+    }
+    .amber-active {
+      background: linear-gradient(135deg,#f59e0b,#fbbf24) !important;
+      color: #fff !important;
+      box-shadow: 0 4px 14px rgba(245,158,11,0.35) !important;
+    }
+  </style>
+
+  <div style="max-width:760px;margin:0 auto;padding:4rem 1.5rem;">
+
+    <!-- Encabezado -->
+    <div style="text-align:center;margin-bottom:2.5rem;">
+      <div style="display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:50px;background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.25);color:#a78bfa;font-size:0.8rem;font-weight:600;margin-bottom:1.25rem;">
+        🐾 Gestión de Citas
+      </div>
+      <h1 style="font-size:2.5rem;font-weight:800;margin-bottom:0.75rem;">Tu cita veterinaria</h1>
+      <p style="color:#64748b;font-size:1rem;">Agenda tu cita veterinaria en pocos pasos.</p>
+    </div>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:0.75rem;margin-bottom:2rem;padding:6px;border-radius:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.07);">
+      <button id="tabAgendar" class="tab-active"
+        style="flex:1;padding:10px;border-radius:12px;font-size:0.875rem;font-weight:700;border:none;cursor:pointer;transition:all 0.2s;">
+        ➕ Nueva cita
+      </button>
+      <button id="tabReprogramar" class="tab-inactive"
+        style="flex:1;padding:10px;border-radius:12px;font-size:0.875rem;font-weight:700;border:none;cursor:pointer;transition:all 0.2s;">
+        &#128260; Reagendar en Mis Citas &rsaquo;
+      </button>
+    </div>
+
+    <!-- ════ PANEL: NUEVA CITA ════ -->
+    <div id="panelAgendar">
+
+      <!-- Paso 1: Fecha y hora -->
+      <div class="dark-card">
+        <h2 style="font-size:0.95rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;">
+          <span style="width:28px;height:28px;border-radius:8px;background:rgba(124,92,252,0.2);display:inline-flex;align-items:center;justify-content:center;font-size:0.9rem;">📅</span>
+          1. Elige fecha y horario
+        </h2>
+        <div style="margin-bottom:1.25rem;">
+          <label for="inputFecha" class="dark-label">Fecha</label>
+          <input type="date" id="inputFecha" class="dark-input" style="color-scheme:dark;" />
+        </div>
+        <!-- Leyenda de colores -->
+        <div style="display:flex;align-items:center;gap:1.25rem;font-size:0.75rem;color:#64748b;margin-bottom:1rem;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#64748b;border:1px solid rgba(255,255,255,0.2);display:inline-block;"></span> Disponible</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#7c5cfc;display:inline-block;"></span> Seleccionado</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#f87171;display:inline-block;"></span> Lleno (3/3)</span>
+        </div>
+        <div id="loadingSlots" class="hidden" style="text-align:center;color:#64748b;font-size:0.875rem;padding:1rem;">⏳ Cargando horarios...</div>
+        <div id="gridSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.625rem;"></div>
+        <p id="msgSinFecha" style="color:#475569;font-size:0.875rem;text-align:center;padding:1rem;">Selecciona una fecha para ver los horarios disponibles.</p>
+      </div>
+
+      <!-- Paso 2: Datos del cliente -->
+      <div class="dark-card">
+        <h2 style="font-size:0.95rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;">
+          <span style="width:28px;height:28px;border-radius:8px;background:rgba(255,107,107,0.2);display:inline-flex;align-items:center;justify-content:center;font-size:0.9rem;">👤</span>
+          2. Tus datos
+        </h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div>
+            <label class="dark-label">Nombre completo</label>
+            <input type="text" id="clienteNombre" placeholder="María López" class="dark-input" />
+          </div>
+          <div>
+            <label class="dark-label">Teléfono (10 dígitos)</label>
+            <input type="tel" id="clienteTelefono" placeholder="5512345678" class="dark-input" />
+          </div>
+          <div style="grid-column:1/-1;">
+            <label class="dark-label">Correo electrónico</label>
+            <input type="email" id="clienteEmail" placeholder="maria@email.com" class="dark-input" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Paso 3: Datos de la mascota -->
+      <div class="dark-card">
+        <h2 style="font-size:0.95rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;">
+          <span style="width:28px;height:28px;border-radius:8px;background:rgba(78,205,196,0.2);display:inline-flex;align-items:center;justify-content:center;font-size:0.9rem;">🐶</span>
+          3. Tu mascota
+        </h2>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;">
+          <div>
+            <label class="dark-label">Nombre de la mascota</label>
+            <input type="text" id="mascotaNombre" placeholder="Fido" class="dark-input" />
+          </div>
+          <div>
+            <label class="dark-label">Especie</label>
+            <select id="mascotaEspecie" class="dark-input">
+              <option value="Perro">🐕 Perro</option>
+              <option value="Gato">🐈 Gato</option>
+              <option value="Ave">🦜 Ave</option>
+              <option value="Conejo">🐇 Conejo</option>
+              <option value="Otro">🐾 Otro</option>
+            </select>
+          </div>
+          <div>
+            <label class="dark-label">Raza (opcional)</label>
+            <input type="text" id="mascotaRaza" placeholder="Labrador" class="dark-input" />
+          </div>
+          <div>
+            <label class="dark-label">Edad</label>
+            <div style="display:flex;gap:0.5rem;">
+              <input type="number" id="mascotaEdad" placeholder="3" min="0" max="240" class="dark-input" style="flex:1;" />
+              <select id="mascotaEdadUnidad" class="dark-input" style="width:auto;padding-left:10px;padding-right:10px;">
+                <option value="anos">Años</option>
+                <option value="meses">Meses</option>
+              </select>
+            </div>
+          </div>
+          <div style="grid-column:1/-1;">
+            <label class="dark-label">Motivo de la consulta</label>
+            <textarea id="citaMotivo" rows="2" placeholder="Ej: Vacunación anual, revisión general..." class="dark-input" style="resize:none;height:auto;"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumen y botón -->
+      <div id="resumenSlot" class="hidden" style="margin-bottom:1rem;padding:12px 18px;border-radius:14px;background:rgba(124,92,252,0.12);border:1px solid rgba(124,92,252,0.25);color:#a78bfa;font-size:0.875rem;font-weight:600;"></div>
+
+      <button id="btnAgendar"
+        style="width:100%;padding:16px;border-radius:16px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);color:#fff;font-weight:800;font-size:1rem;border:none;cursor:pointer;box-shadow:0 8px 24px rgba(124,92,252,0.35);transition:all 0.2s;"
+        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 12px 32px rgba(124,92,252,0.5)'"
+        onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 8px 24px rgba(124,92,252,0.35)'">
+        Confirmar cita 🐾
+      </button>
+
+      <!-- Éxito -->
+      <div id="exitoAgendar" class="hidden" style="margin-top:1.5rem;padding:1.75rem;border-radius:20px;background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.25);text-align:center;">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">🎉</div>
+        <p style="font-weight:800;color:#4ecdc4;font-size:1.15rem;margin-bottom:0.4rem;">¡Cita agendada!</p>
+        <p id="exitoDetalle" style="color:#64748b;font-size:0.875rem;margin-bottom:1.25rem;"></p>
+        <a id="btnWAAgendar" href="#" target="_blank"
+          style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:50px;background:rgba(37,211,102,0.15);color:#25d366;border:1px solid rgba(37,211,102,0.3);font-weight:700;font-size:0.875rem;text-decoration:none;transition:all 0.2s;"
+          onmouseover="this.style.background='rgba(37,211,102,0.25)'" onmouseout="this.style.background='rgba(37,211,102,0.15)'">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.030 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          Notificar por WhatsApp
+        </a>
+      </div>
+
+      <!-- Error -->
+      <div id="errorAgendar" class="hidden" style="margin-top:1rem;padding:14px 18px;border-radius:14px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.875rem;text-align:center;"></div>
+    </div>
+
+    <!-- ════ PANEL: REPROGRAMAR ════ -->
+    <div id="panelReprogramar" class="hidden">
+
+      <!-- Buscar cita -->
+      <div class="dark-card">
+        <h2 style="font-size:0.95rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;">
+          <span style="width:28px;height:28px;border-radius:8px;background:rgba(245,158,11,0.2);display:inline-flex;align-items:center;justify-content:center;font-size:0.9rem;">🔍</span>
+          Buscar tu cita por ID
+        </h2>
+        <div style="display:flex;gap:0.75rem;">
+          <input type="number" id="repCitaId" placeholder="Ej: 5" class="dark-input" style="flex:1;" />
+          <button id="btnBuscarRep"
+            style="padding:12px 24px;border-radius:14px;background:rgba(255,255,255,0.08);color:#fff;font-weight:700;font-size:0.875rem;border:1px solid rgba(255,255,255,0.12);cursor:pointer;transition:all 0.2s;white-space:nowrap;"
+            onmouseover="this.style.background='rgba(255,255,255,0.14)'" onmouseout="this.style.background='rgba(255,255,255,0.08)'">
+            Buscar
+          </button>
+        </div>
+        <div id="loadingRep" class="hidden" style="margin-top:1rem;text-align:center;color:#64748b;font-size:0.875rem;">⏳ Buscando...</div>
+
+        <!-- Info cita actual -->
+        <div id="infoRepCita" class="hidden" style="margin-top:1.25rem;padding:1rem 1.25rem;background:rgba(255,255,255,0.04);border-radius:14px;border:1px solid rgba(255,255,255,0.07);">
+          <p style="font-size:0.7rem;color:#475569;margin-bottom:0.5rem;font-weight:600;text-transform:uppercase;letter-spacing:0.05em;">Cita actual</p>
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <div>
+              <p style="font-weight:700;" id="repNomMascota"></p>
+              <p style="color:#64748b;font-size:0.8rem;" id="repNomCliente"></p>
+            </div>
+            <div style="text-align:right;">
+              <p style="font-weight:700;" id="repFechaActual"></p>
+              <p style="color:#64748b;font-size:0.8rem;" id="repHoraActual"></p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Nueva fecha y hora -->
+      <div id="formReprogramar" class="hidden dark-card">
+        <h2 style="font-size:0.95rem;font-weight:700;margin-bottom:1.25rem;display:flex;align-items:center;gap:8px;">
+          <span style="width:28px;height:28px;border-radius:8px;background:rgba(245,158,11,0.2);display:inline-flex;align-items:center;justify-content:center;font-size:0.9rem;">📅</span>
+          Nueva fecha y horario
+        </h2>
+        <div style="margin-bottom:1.25rem;">
+          <label for="repNuevaFecha" class="dark-label">Nueva fecha</label>
+          <input type="date" id="repNuevaFecha" class="dark-input" style="color-scheme:dark;" />
+        </div>
+        <!-- Leyenda -->
+        <div style="display:flex;align-items:center;gap:1.25rem;font-size:0.75rem;color:#64748b;margin-bottom:1rem;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,0.1);display:inline-block;"></span> Disponible</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block;"></span> Seleccionado</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:10px;height:10px;border-radius:50%;background:#f87171;display:inline-block;"></span> Lleno</span>
+        </div>
+        <div id="loadingSlotsRep" class="hidden" style="text-align:center;color:#64748b;font-size:0.875rem;padding:1rem;">⏳ Cargando horarios...</div>
+        <div id="gridSlotsRep" style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.625rem;margin-bottom:1rem;"></div>
+        <div id="resumenSlotRep" class="hidden" style="margin-bottom:1rem;padding:12px 18px;border-radius:14px;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.25);color:#fbbf24;font-size:0.875rem;font-weight:600;"></div>
+
+        <!-- Sugerencia backend -->
+        <div id="sugerenciaRep" class="hidden" style="padding:12px 16px;background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.2);border-radius:12px;font-size:0.8rem;color:#fbbf24;margin-bottom:1rem;"></div>
+
+        <button id="btnReprogramarCita"
+          style="width:100%;padding:16px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;font-weight:800;font-size:1rem;border:none;cursor:pointer;box-shadow:0 8px 24px rgba(245,158,11,0.3);transition:all 0.2s;"
+          onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform='translateY(0)'">
+          Confirmar reprogramación 🔄
+        </button>
+      </div>
+
+      <!-- Éxito reprogramar -->
+      <div id="exitoRep" class="hidden" style="margin-top:1.5rem;padding:1.75rem;border-radius:20px;background:rgba(78,205,196,0.1);border:1px solid rgba(78,205,196,0.25);text-align:center;">
+        <div style="font-size:2rem;margin-bottom:0.75rem;">✅</div>
+        <p style="font-weight:800;color:#4ecdc4;font-size:1.15rem;margin-bottom:0.4rem;">¡Cita reprogramada!</p>
+        <p id="exitoRepDetalle" style="color:#64748b;font-size:0.875rem;margin-bottom:1.25rem;"></p>
+        <a id="btnWARep" href="#" target="_blank"
+          style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;border-radius:50px;background:rgba(37,211,102,0.15);color:#25d366;border:1px solid rgba(37,211,102,0.3);font-weight:700;font-size:0.875rem;text-decoration:none;"
+          onmouseover="this.style.background='rgba(37,211,102,0.25)'" onmouseout="this.style.background='rgba(37,211,102,0.15)'">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.030 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+          Notificar por WhatsApp
+        </a>
+      </div>
+
+      <div id="errorRep" class="hidden" style="margin-top:1rem;padding:14px 18px;border-radius:14px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.875rem;text-align:center;"></div>
+    </div>
+  </div>
+</Layout>
+
+<script>
+  const API = "http://localhost:8000";
+
+  // ── Tabs ─────────────────────────────────────────────────────────────────────
+  function activarTab(tab: "agendar" | "reprogramar") {
+    const panelA = document.getElementById("panelAgendar")!;
+    const panelR = document.getElementById("panelReprogramar")!;
+    const btnA   = document.getElementById("tabAgendar")!;
+    const btnR   = document.getElementById("tabReprogramar")!;
+
+    if (tab === "agendar") {
+      panelA.classList.remove("hidden"); panelR.classList.add("hidden");
+      btnA.className = "tab-active"; btnR.className = "tab-inactive";
+    } else {
+      panelA.classList.add("hidden"); panelR.classList.remove("hidden");
+      btnA.className = "tab-inactive"; btnR.className = "amber-active";
+    }
+  }
+  document.getElementById("tabAgendar")!.addEventListener("click", () => activarTab("agendar"));
+  document.getElementById("tabReprogramar")!.addEventListener("click", () => { window.location.href = "/cancelar"; });
+
+  // ── Slot picker helper ────────────────────────────────────────────────────────
+  const SLOT_STYLES = {
+    base: "padding: 12px 0; border-radius: 14px; font-size: 0.8rem; font-weight: 700; border: 1.5px solid; cursor: pointer; transition: all 0.15s; width: 100%; font-family: 'Plus Jakarta Sans', sans-serif;",
+    available:       "background:rgba(255,255,255,0.06); color:#94a3b8; border-color:rgba(255,255,255,0.1);",
+    selectedEmerald: "background:linear-gradient(135deg,#7c5cfc,#a78bfa); color:#fff; border-color:#7c5cfc; box-shadow:0 4px 14px rgba(124,92,252,0.4);",
+    selectedAmber:   "background:linear-gradient(135deg,#f59e0b,#fbbf24); color:#fff; border-color:#f59e0b; box-shadow:0 4px 14px rgba(245,158,11,0.4);",
+    full: "background:rgba(248,113,113,0.08); color:#f87171; border-color:rgba(248,113,113,0.2); cursor:not-allowed; opacity:0.7;",
+  };
+
+  function renderSlots(
+    slots: any[],
+    gridId: string,
+    selectedHora: { value: string },
+    accentColor: "emerald" | "amber",
+    onSelect: (hora: string) => void
+  ) {
+    const grid = document.getElementById(gridId)!;
+    grid.innerHTML = "";
+    slots.forEach((slot: any) => {
+      const btn = document.createElement("button");
+      const isSelected = selectedHora.value === slot.hora;
+      const isFull = slot.lleno;
+
+      if (isFull) {
+        btn.style.cssText = SLOT_STYLES.base + SLOT_STYLES.full;
+      } else if (isSelected) {
+        const sel = accentColor === "emerald" ? SLOT_STYLES.selectedEmerald : SLOT_STYLES.selectedAmber;
+        btn.style.cssText = SLOT_STYLES.base + sel;
+      } else {
+        btn.style.cssText = SLOT_STYLES.base + SLOT_STYLES.available;
+        btn.addEventListener("mouseenter", () => { btn.style.background = "rgba(255,255,255,0.12)"; btn.style.color = "#fff"; });
+        btn.addEventListener("mouseleave", () => { btn.style.background = "rgba(255,255,255,0.06)"; btn.style.color = "#94a3b8"; });
+      }
+
+      const label = isFull
+        ? `${slot.hora}<br><small style="font-weight:400;font-size:0.65rem">Lleno</small>`
+        : slot.disponibles === 1
+          ? `${slot.hora}<br><small style="font-weight:400;font-size:0.65rem">1 cupo</small>`
+          : slot.hora;
+
+      btn.innerHTML = label;
+      btn.disabled = isFull;
+      btn.addEventListener("click", () => { if (!isFull) onSelect(slot.hora); });
+      grid.appendChild(btn);
+    });
+  }
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // NUEVA CITA
+  // ══════════════════════════════════════════════════════════════════════════
+  let slotSeleccionado = { value: "" };
+  let cachedSlots: any[] = [];   // cache local para re-render sin nueva petición
+
+  function seleccionarSlot(hora: string, fecha: string) {
+    slotSeleccionado.value = hora;
+    const resumen = document.getElementById("resumenSlot")!;
+    resumen.textContent = `✅ Seleccionado: ${fecha} a las ${hora}`;
+    resumen.classList.remove("hidden");
+    // Re-renderiza visualmente sin perder el valor seleccionado
+    renderSlots(cachedSlots, "gridSlots", slotSeleccionado, "emerald", (h) => seleccionarSlot(h, fecha));
+  }
+
+  async function cargarSlots(fecha: string) {
+    const gridEl    = document.getElementById("gridSlots")!;
+    const loadingEl = document.getElementById("loadingSlots")!;
+    const sinFecha  = document.getElementById("msgSinFecha")!;
+    const resumen   = document.getElementById("resumenSlot")!;
+
+    sinFecha.classList.add("hidden");
+    loadingEl.classList.remove("hidden");
+    gridEl.innerHTML = "";
+    slotSeleccionado.value = "";
+    resumen.classList.add("hidden");
+
+    const res   = await fetch(`${API}/citas/disponibilidad?fecha=${fecha}`);
+    const data  = await res.json();
+    loadingEl.classList.add("hidden");
+    cachedSlots = data.slots;   // guardar en cache
+
+    // Renderización inicial: cada click llama a seleccionarSlot que re-renderiza
+    renderSlots(cachedSlots, "gridSlots", slotSeleccionado, "emerald", (h) => seleccionarSlot(h, fecha));
+  }
+
+  document.getElementById("inputFecha")!.addEventListener("change", (e) => {
+    const fecha = (e.target as HTMLInputElement).value;
+    if (fecha) cargarSlots(fecha);
+  });
+
+  // Convierte cualquier detalle de error de FastAPI a texto legible en español
+  function extraerMensaje(detail: any): string {
+    if (!detail) return "Error desconocido.";
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      // Errores de validación Pydantic: [{loc, msg, type}, ...]
+      const CAMPOS: Record<string, string> = {
+        telefono: "Teléfono", email: "Correo", nombre: "Nombre",
+        especie: "Especie", edad: "Edad", motivo: "Motivo",
+      };
+      const MSGS: Array<[RegExp, string]> = [
+        [/pattern/i,     "debe tener exactamente 10 dígitos numéricos"],
+        [/min_length/i,  "es demasiado corto"],
+        [/max_length/i,  "es demasiado largo"],
+        [/missing/i,     "es obligatorio"],
+        [/email/i,       "formato de correo inválido"],
+        [/greater/i,     "valor demasiado bajo"],
+        [/less/i,        "valor demasiado alto"],
+      ];
+      return detail.map((e: any) => {
+        const rawCampo = Array.isArray(e.loc) ? String(e.loc[e.loc.length - 1]) : "";
+        const campo = CAMPOS[rawCampo] ?? rawCampo;
+        const msg = e.msg ?? "";
+        const traduccion = MSGS.find(([re]) => re.test(msg + (e.type ?? "")))?.[1] ?? msg;
+        return campo ? `${campo}: ${traduccion}` : traduccion;
+      }).join(" | ");
+    }
+    if (typeof detail === "object") {
+      return detail.mensaje ?? detail.msg ?? JSON.stringify(detail);
+    }
+    return String(detail);
+  }
+
+  function mostrarError(id: string, msg: any) {
+    const el = document.getElementById(id)!;
+    el.textContent = extraerMensaje(msg);
+    el.classList.remove("hidden");
+    setTimeout(() => el.classList.add("hidden"), 6000);
+  }
+
+  document.getElementById("btnAgendar")!.addEventListener("click", async () => {
+    const fecha  = (document.getElementById("inputFecha") as HTMLInputElement).value;
+    const hora   = slotSeleccionado.value;
+    const nombre = (document.getElementById("clienteNombre") as HTMLInputElement).value.trim();
+    const tel    = (document.getElementById("clienteTelefono") as HTMLInputElement).value.replace(/\D/g, "");
+    const email  = (document.getElementById("clienteEmail") as HTMLInputElement).value.trim();
+    const mascNombre  = (document.getElementById("mascotaNombre") as HTMLInputElement).value.trim();
+    const mascEspecie = (document.getElementById("mascotaEspecie") as HTMLSelectElement).value;
+    const mascRaza    = (document.getElementById("mascotaRaza") as HTMLInputElement).value.trim();
+    const mascEdadRaw = parseInt((document.getElementById("mascotaEdad") as HTMLInputElement).value) || 0;
+    const mascEdadUnidad = (document.getElementById("mascotaEdadUnidad") as HTMLSelectElement).value;
+    const mascEdad      = mascEdadUnidad === "anos" ? mascEdadRaw : null;
+    const mascEdadMeses = mascEdadUnidad === "meses" ? mascEdadRaw : null;
+    const edadDescripcion = mascEdadUnidad === "meses" ? `${mascEdadRaw} meses` : `${mascEdadRaw} años`;
+    const motivo      = (document.getElementById("citaMotivo") as HTMLTextAreaElement).value.trim();
+
+    if (!fecha || !hora) return mostrarError("errorAgendar", "Selecciona fecha y horario.");
+    if (!nombre || !tel || !email) return mostrarError("errorAgendar", "Completa tus datos de contacto.");
+    if (!mascNombre || !motivo) return mostrarError("errorAgendar", "Completa los datos de tu mascota y motivo.");
+
+    try {
+      const resC = await fetch(`${API}/clientes/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre, telefono: tel, email }),
+      });
+      const cliente = await resC.json();
+      if (!resC.ok) return mostrarError("errorAgendar", cliente.detail ?? "Error al registrar cliente.");
+
+      const motivoFinal = mascEdadUnidad === "meses"
+        ? `[Mascota: ${edadDescripcion}] ${motivo}`
+        : motivo;
+
+      const resM = await fetch(`${API}/mascotas/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre: mascNombre, especie: mascEspecie, raza: mascRaza || null, edad: mascEdad, edad_meses: mascEdadMeses, cliente_id: cliente.id }),
+      });
+      const mascota = await resM.json();
+      if (!resM.ok) return mostrarError("errorAgendar", mascota.detail ?? "Error al registrar mascota.");
+
+      const resCita = await fetch(`${API}/citas/agendar`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mascota_id: mascota.id, cliente_id: cliente.id, fecha, hora, motivo: motivoFinal }),
+      });
+      const cita = await resCita.json();
+      if (!resCita.ok) return mostrarError("errorAgendar", cita.detail ?? "El horario ya no está disponible.");
+
+      const waMsg = encodeURIComponent(`Hola ${nombre} 👋, tu cita para *${mascNombre}* está programada para el *${fecha}* a las *${hora}*. ¡Te esperamos en PetCare Veterinaria! 🐾`);
+      const waLink = `https://wa.me/52${tel.replace(/\D/g,"")}?text=${waMsg}`;
+      document.getElementById("exitoDetalle")!.textContent = `${mascNombre} · ${fecha} · ${hora}`;
+      (document.getElementById("btnWAAgendar") as HTMLAnchorElement).href = waLink;
+      document.getElementById("exitoAgendar")!.classList.remove("hidden");
+      document.getElementById("btnAgendar")!.classList.add("hidden");
+    } catch {
+      mostrarError("errorAgendar", "Error de conexión con el servidor.");
+    }
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // REPROGRAMAR
+  // ══════════════════════════════════════════════════════════════════════════
+  let citaParaRep: any = null;
+  let slotRepSeleccionado = { value: "" };
+
+  document.getElementById("btnBuscarRep")!.addEventListener("click", async () => {
+    const id = (document.getElementById("repCitaId") as HTMLInputElement).value.trim();
+    if (!id) return;
+    document.getElementById("loadingRep")!.classList.remove("hidden");
+    document.getElementById("infoRepCita")!.classList.add("hidden");
+    document.getElementById("formReprogramar")!.classList.add("hidden");
+
+    const res = await fetch(`${API}/citas/${id}`);
+    document.getElementById("loadingRep")!.classList.add("hidden");
+
+    if (!res.ok) return mostrarError("errorRep", "No se encontró ninguna cita con ese ID.");
+    citaParaRep = await res.json();
+
+    if (citaParaRep.estado === "cancelada") return mostrarError("errorRep", "Esta cita ya está cancelada y no se puede reprogramar.");
+
+    document.getElementById("repNomMascota")!.textContent = citaParaRep.mascota?.nombre ?? `Mascota #${citaParaRep.mascota_id}`;
+    document.getElementById("repNomCliente")!.textContent = citaParaRep.cliente?.nombre ?? `Cliente #${citaParaRep.cliente_id}`;
+    document.getElementById("repFechaActual")!.textContent = citaParaRep.fecha;
+    document.getElementById("repHoraActual")!.textContent = citaParaRep.hora;
+
+    document.getElementById("infoRepCita")!.classList.remove("hidden");
+    document.getElementById("formReprogramar")!.classList.remove("hidden");
+  });
+
+  document.getElementById("repNuevaFecha")!.addEventListener("change", async (e) => {
+    const fecha = (e.target as HTMLInputElement).value;
+    if (!fecha) return;
+    const loadingEl = document.getElementById("loadingSlotsRep")!;
+    const resumen   = document.getElementById("resumenSlotRep")!;
+    loadingEl.classList.remove("hidden");
+    slotRepSeleccionado.value = "";
+    resumen.classList.add("hidden");
+
+    const res  = await fetch(`${API}/citas/disponibilidad?fecha=${fecha}`);
+    const data = await res.json();
+    loadingEl.classList.add("hidden");
+
+    let cachedSlotsRep = data.slots;
+
+    function seleccionarSlotRep(hora: string) {
+      slotRepSeleccionado.value = hora;
+      resumen.textContent = `✅ Nuevo horario: ${fecha} a las ${hora}`;
+      resumen.classList.remove("hidden");
+      // Re-renderiza visualmente manteniendo el slot seleccionado
+      renderSlots(cachedSlotsRep, "gridSlotsRep", slotRepSeleccionado, "amber", seleccionarSlotRep);
+    }
+
+    renderSlots(cachedSlotsRep, "gridSlotsRep", slotRepSeleccionado, "amber", seleccionarSlotRep);
+  });
+
+  document.getElementById("btnReprogramarCita")!.addEventListener("click", async () => {
+    if (!citaParaRep) return;
+    const nuevaFecha = (document.getElementById("repNuevaFecha") as HTMLInputElement).value;
+    const nuevaHora  = slotRepSeleccionado.value;
+
+    if (!nuevaFecha || !nuevaHora) return mostrarError("errorRep", "Selecciona la nueva fecha y horario.");
+
+    const res  = await fetch(`${API}/citas/${citaParaRep.id}/reprogramar`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ nueva_fecha: nuevaFecha, nueva_hora: nuevaHora }),
+    });
+    const data = await res.json();
+
+    if (!res.ok) {
+      const sug = document.getElementById("sugerenciaRep")!;
+      if (data.detail?.sugerencia) {
+        sug.textContent = `Ese horario está lleno. Siguiente disponible: ${data.detail.sugerencia.fecha} a las ${data.detail.sugerencia.hora}`;
+        sug.classList.remove("hidden");
+      } else {
+        mostrarError("errorRep", data.detail?.mensaje ?? data.detail ?? "No se pudo reprogramar.");
+      }
+      return;
+    }
+
+    document.getElementById("sugerenciaRep")!.classList.add("hidden");
+    document.getElementById("exitoRepDetalle")!.textContent = `${citaParaRep.mascota?.nombre ?? "Mascota"} · ${nuevaFecha} · ${nuevaHora}`;
+    (document.getElementById("btnWARep") as HTMLAnchorElement).href = data.whatsapp_link ?? "#";
+    document.getElementById("exitoRep")!.classList.remove("hidden");
+    document.getElementById("formReprogramar")!.classList.add("hidden");
+    document.getElementById("infoRepCita")!.classList.add("hidden");
+  });
+</script>

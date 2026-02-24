@@ -1,0 +1,200 @@
+---
+// Layout.astro - Plantilla base — tema oscuro navy/purple (4Paws inspired)
+import "../styles/global.css";
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = "Veterinaria PetCare — Cuidamos a tu mejor amigo" } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title} | PetCare Veterinaria</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --navy-900: #080f28;
+        --navy-800: #0b1437;
+        --navy-700: #111c44;
+        --navy-600: #1a2a5e;
+        --purple:   #7c5cfc;
+        --purple-light: #a78bfa;
+        --coral:    #ff6b6b;
+        --mint:     #4ecdc4;
+        --gold:     #ffd166;
+        --text-main: #ffffff;
+        --text-muted: #94a3b8;
+        --border: rgba(255,255,255,0.08);
+      }
+      body {
+        background-color: var(--navy-800);
+        color: var(--text-main);
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      /* Scrollbar sutil */
+      ::-webkit-scrollbar { width: 6px; }
+      ::-webkit-scrollbar-track { background: var(--navy-800); }
+      ::-webkit-scrollbar-thumb { background: var(--navy-600); border-radius: 3px; }
+    </style>
+  </head>
+  <body>
+
+    <!-- ── Navbar ──────────────────────────────────────────────── -->
+    <header class="sticky top-0 z-50" style="background:rgba(8,15,40,0.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(255,255,255,0.07);">
+      <nav class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+        <!-- Logo -->
+        <a href="/" class="flex items-center gap-2.5 group">
+          <div style="width:36px;height:36px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 14px rgba(124,92,252,0.4);">
+            🐾
+          </div>
+          <span style="font-size:1.2rem;font-weight:800;background:linear-gradient(90deg,#fff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+            PetCare
+          </span>
+        </a>
+
+        <!-- Links -->
+        <ul class="hidden md:flex items-center gap-1 text-sm font-medium">
+          <li>
+            <a href="/" style="padding:7px 16px;border-radius:8px;color:#94a3b8;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">
+              Inicio
+            </a>
+          </li>
+          <li>
+            <a href="/citas" style="padding:7px 16px;border-radius:8px;color:#94a3b8;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">
+              Agendar Cita
+            </a>
+          </li>
+          <li>
+            <a href="/cancelar" style="padding:7px 16px;border-radius:8px;color:#94a3b8;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">
+              Mis Citas
+            </a>
+          </li>
+          <li>
+            <a href="/clientes" style="padding:7px 16px;border-radius:8px;color:#94a3b8;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">
+              Clientes
+            </a>
+          </li>
+          <li>
+            <a href="/admin/dashboard" style="padding:7px 16px;border-radius:8px;color:#94a3b8;transition:all 0.2s;" onmouseover="this.style.color='#fff';this.style.background='rgba(255,255,255,0.08)'" onmouseout="this.style.color='#94a3b8';this.style.background='transparent'">
+              Admin
+            </a>
+          </li>
+        </ul>
+
+        <!-- CTA Button -->
+        <a
+          href="/citas"
+          class="hidden md:inline-flex items-center gap-2 text-sm font-semibold text-white transition-all active:scale-95"
+          style="padding:8px 20px;border-radius:50px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);box-shadow:0 4px 14px rgba(124,92,252,0.4);"
+          onmouseover="this.style.boxShadow='0 6px 20px rgba(124,92,252,0.55)';this.style.transform='translateY(-1px)'"
+          onmouseout="this.style.boxShadow='0 4px 14px rgba(124,92,252,0.4)';this.style.transform='translateY(0)'"
+        >
+          Reservar Cita
+        </a>
+
+        <!-- Mobile toggle -->
+        <button
+          id="menuBtn"
+          class="md:hidden p-2 rounded-lg transition-colors"
+          style="color:#94a3b8;"
+          aria-label="Menú"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </nav>
+
+      <!-- Mobile menu -->
+      <div id="mobileMenu" class="hidden md:hidden px-6 py-4 flex flex-col gap-1" style="border-top:1px solid rgba(255,255,255,0.07);">
+        <a href="/" class="py-2.5 px-4 rounded-xl text-sm font-medium" style="color:#94a3b8;">Inicio</a>
+        <a href="/citas" class="py-2.5 px-4 rounded-xl text-sm font-medium" style="color:#94a3b8;">Agendar Cita</a>
+        <a href="/cancelar" class="py-2.5 px-4 rounded-xl text-sm font-medium" style="color:#94a3b8;">Mis Citas</a>
+        <a href="/clientes" class="py-2.5 px-4 rounded-xl text-sm font-medium" style="color:#94a3b8;">Clientes</a>
+        <a href="/admin/dashboard" class="py-2.5 px-4 rounded-xl text-sm font-medium" style="color:#94a3b8;">Admin</a>
+      </div>
+    </header>
+
+    <!-- ── Content ─────────────────────────────────────────────── -->
+    <main>
+      <slot />
+    </main>
+
+    <!-- ── Footer ──────────────────────────────────────────────── -->
+    <footer style="margin-top:6rem;border-top:1px solid rgba(255,255,255,0.07);background:var(--navy-900);">
+      <div class="max-w-6xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+        <!-- Brand -->
+        <div>
+          <div class="flex items-center gap-2.5 mb-4">
+            <div style="width:32px;height:32px;background:linear-gradient(135deg,#7c5cfc,#ff6b6b);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;">
+              🐾
+            </div>
+            <span style="font-size:1rem;font-weight:800;background:linear-gradient(90deg,#fff,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+              PetCare
+            </span>
+          </div>
+          <p style="color:#64748b;font-size:0.875rem;line-height:1.6;">
+            Cuidamos a tu mejor amigo con amor, tecnología y experiencia.
+          </p>
+        </div>
+
+        <!-- Links rápidos -->
+        <div>
+          <h4 style="color:#94a3b8;font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:1rem;">
+            Servicios
+          </h4>
+          <ul style="display:flex;flex-direction:column;gap:0.5rem;">
+            {["Agendar Cita", "Mis Citas", "Servicios", "Contacto"].map(lnk => (
+              <li>
+                <a href="#" style="color:#64748b;font-size:0.875rem;text-decoration:none;transition:color 0.2s;"
+                   onmouseover="this.style.color='#a78bfa'" onmouseout="this.style.color='#64748b'">
+                  {lnk}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- Contacto -->
+        <div>
+          <h4 style="color:#94a3b8;font-size:0.75rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:1rem;">
+            Contacto
+          </h4>
+          <ul style="display:flex;flex-direction:column;gap:0.75rem;">
+            <li style="display:flex;align-items:center;gap:0.5rem;color:#64748b;font-size:0.875rem;">
+              📍 Ciudad de México
+            </li>
+            <li style="display:flex;align-items:center;gap:0.5rem;color:#64748b;font-size:0.875rem;">
+              📞 55 1234 5678
+            </li>
+            <li style="display:flex;align-items:center;gap:0.5rem;color:#64748b;font-size:0.875rem;">
+              ✉️ hola@petcare.mx
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Bottom bar -->
+      <div style="border-top:1px solid rgba(255,255,255,0.05);padding:1rem 1.5rem;text-align:center;">
+        <p style="color:#334155;font-size:0.8rem;">© 2026 PetCare Veterinaria. Todos los derechos reservados.</p>
+      </div>
+    </footer>
+
+    <script>
+      document.getElementById('menuBtn')?.addEventListener('click', () => {
+        document.getElementById('mobileMenu')?.classList.toggle('hidden');
+      });
+    </script>
+  </body>
+</html>

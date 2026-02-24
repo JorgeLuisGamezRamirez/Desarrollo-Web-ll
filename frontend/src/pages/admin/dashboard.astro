@@ -1,0 +1,868 @@
+---
+// dashboard.astro — Panel administrativo de la veterinaria
+import Layout from "../../layouts/Layout.astro";
+---
+
+<Layout title="Dashboard Admin" description="Panel administrativo — PetCare Veterinaria">
+
+  <!-- ══ PANTALLA DE LOGIN ADMIN ════════════════════════════════════════════ -->
+  <div id="loginScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;">
+    <div style="width:100%;max-width:400px;">
+
+      <!-- Logo / ícono -->
+      <div style="text-align:center;margin-bottom:2rem;">
+        <div style="width:64px;height:64px;border-radius:18px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);display:inline-flex;align-items:center;justify-content:center;font-size:1.75rem;margin-bottom:1rem;box-shadow:0 8px 24px rgba(124,92,252,0.4);">🔒</div>
+        <h1 style="font-size:1.5rem;font-weight:800;margin-bottom:0.35rem;">Acceso Administrativo</h1>
+        <p style="color:#64748b;font-size:0.875rem;">Ingresa tu contraseña para continuar</p>
+      </div>
+
+      <!-- Formulario -->
+      <div style="padding:2rem;border-radius:24px;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);backdrop-filter:blur(20px);">
+        <label style="display:block;font-size:0.75rem;font-weight:600;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;margin-bottom:0.5rem;">
+          Contraseña
+        </label>
+        <input
+          type="password"
+          id="adminPassword"
+          placeholder="••••••••••"
+          autocomplete="current-password"
+          style="width:100%;padding:12px 16px;border-radius:14px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.05);color:#fff;font-size:0.9rem;outline:none;transition:all 0.2s;box-sizing:border-box;"
+          onkeydown="if(event.key==='Enter') intentarLogin()"
+        />
+        <div id="loginError" style="display:none;margin-top:0.75rem;padding:10px 14px;border-radius:12px;background:rgba(248,113,113,0.1);border:1px solid rgba(248,113,113,0.25);color:#f87171;font-size:0.8rem;font-weight:600;">
+          ❌ Contraseña incorrecta. Inténtalo de nuevo.
+        </div>
+        <button
+          onclick="intentarLogin()"
+          style="margin-top:1.25rem;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#7c5cfc,#a78bfa);color:#fff;font-weight:700;font-size:0.95rem;border:none;cursor:pointer;box-shadow:0 6px 20px rgba(124,92,252,0.35);transition:all 0.2s;"
+          onmouseover="this.style.transform='translateY(-1px)';this.style.boxShadow='0 10px 28px rgba(124,92,252,0.5)'"
+          onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 6px 20px rgba(124,92,252,0.35)'">
+          Ingresar al panel →
+        </button>
+      </div>
+
+      <!-- Volver -->
+      <p style="text-align:center;margin-top:1.25rem;font-size:0.8rem;color:#475569;">
+        <a href="/" style="color:#7c5cfc;text-decoration:none;font-weight:600;">← Volver al inicio</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ══ CONTENIDO DEL DASHBOARD (oculto hasta autenticarse) ══════════════ -->
+  <div id="dashboardContent" style="display:none;">
+
+  <style>
+    .dash-tab-active   { flex:1;padding:10px 20px;border-radius:12px;font-size:.875rem;font-weight:700;border:none;cursor:pointer;transition:all .2s;background:linear-gradient(135deg,#7c5cfc,#a78bfa);color:#fff;box-shadow:0 4px 14px rgba(124,92,252,.35); }
+    .dash-tab-inactive  { flex:1;padding:10px 20px;border-radius:12px;font-size:.875rem;font-weight:700;border:none;cursor:pointer;transition:all .2s;background:rgba(255,255,255,.05);color:#94a3b8; }
+    .dash-tab-inactive:hover { background:rgba(255,255,255,.1);color:#fff; }
+    .dash-filter-active   { padding:8px 16px;border-radius:12px;font-size:.875rem;font-weight:700;border:none;cursor:pointer;background:linear-gradient(135deg,#7c5cfc,#a78bfa);color:#fff;box-shadow:0 3px 10px rgba(124,92,252,.3);transition:all .2s; }
+    .dash-filter-inactive { padding:8px 16px;border-radius:12px;font-size:.875rem;font-weight:700;border:none;cursor:pointer;background:rgba(255,255,255,.05);color:#94a3b8;transition:all .2s; }
+    .dash-filter-inactive:hover { background:rgba(255,255,255,.1);color:#fff; }
+    .dash-tr { border-bottom:1px solid rgba(255,255,255,.06);transition:background .15s; }
+    .dash-tr:hover { background:rgba(255,255,255,.04); }
+    .badge-pendiente  { background:rgba(245,158,11,.15); color:#fbbf24;border:1px solid rgba(245,158,11,.3); padding:3px 10px;border-radius:9999px;font-size:.75rem;font-weight:700; }
+    .badge-confirmada { background:rgba(16,185,129,.15);color:#34d399;border:1px solid rgba(16,185,129,.3);padding:3px 10px;border-radius:9999px;font-size:.75rem;font-weight:700; }
+    .badge-cancelada  { background:rgba(248,113,113,.15);color:#f87171;border:1px solid rgba(248,113,113,.3);padding:3px 10px;border-radius:9999px;font-size:.75rem;font-weight:700; }
+    .notif-confirmacion { background:rgba(16,185,129,.15);color:#34d399; }
+    .notif-recordatorio { background:rgba(59,130,246,.15);color:#60a5fa; }
+    .notif-cancelacion  { background:rgba(248,113,113,.15);color:#f87171; }
+    .dash-input { width:100%;padding:10px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);color:#fff;color-scheme:dark;font-size:.875rem;outline:none;transition:all .2s; }
+    .dash-input:focus { border-color:rgba(124,92,252,.5);background:rgba(124,92,252,.08); }
+    .dash-select { width:100%;padding:10px 16px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(20,18,60,.95);color:#fff;font-size:.875rem;outline:none;transition:all .2s; }
+  </style>
+  <div class="max-w-6xl mx-auto px-6 py-12">
+
+    <!-- Header admin -->
+    <div class="flex items-center justify-between mb-8">
+      <div>
+        <h1 class="text-3xl font-bold text-white">Panel Administrativo</h1>
+        <p class="text-slate-400 mt-1">Gestión de citas — PetCare Veterinaria</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="horaActual" class="text-sm text-slate-400 font-medium"></span>
+        <button id="btnRefrescar"
+          class="flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-800 text-white text-sm font-medium hover:bg-slate-700 active:scale-95 transition-all">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+          </svg>
+          Refrescar
+        </button>
+        <button id="btnCerrarSesion"
+          class="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium active:scale-95 transition-all"
+          style="background:rgba(248,113,113,0.12);color:#f87171;border:1px solid rgba(248,113,113,0.25);"
+          onmouseover="this.style.background='rgba(248,113,113,0.22)'" onmouseout="this.style.background='rgba(248,113,113,0.12)'">
+          🔒 Cerrar sesión
+        </button>
+      </div>
+    </div>
+
+    <!-- Stats cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium" style="color:#94a3b8;">Pendientes</span>
+          <span class="w-8 h-8 flex items-center justify-center rounded-xl" style="background:rgba(245,158,11,.15);">⏰</span>
+        </div>
+        <div id="statPendientes" class="text-3xl font-bold text-white">—</div>
+      </div>
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium" style="color:#94a3b8;">Confirmadas</span>
+          <span class="w-8 h-8 flex items-center justify-center rounded-xl" style="background:rgba(16,185,129,.15);">✅</span>
+        </div>
+        <div id="statConfirmadas" class="text-3xl font-bold text-white">—</div>
+      </div>
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium" style="color:#94a3b8;">Canceladas</span>
+          <span class="w-8 h-8 flex items-center justify-center rounded-xl" style="background:rgba(248,113,113,.15);">❌</span>
+        </div>
+        <div id="statCanceladas" class="text-3xl font-bold text-white">—</div>
+      </div>
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(124,92,252,.08);border:1px solid rgba(124,92,252,.2);">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-sm font-medium" style="color:#94a3b8;">Notif. pendientes</span>
+          <span class="w-8 h-8 flex items-center justify-center rounded-xl" style="background:rgba(124,92,252,.15);">📲</span>
+        </div>
+        <div id="statNotifPendientes" class="text-3xl font-bold text-white">—</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div style="display:flex;gap:.5rem;margin-bottom:1.5rem;padding:6px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);">
+      <button id="tabCitas" class="dash-tab-active">🗓️ Citas</button>
+      <button id="tabNotif" class="dash-tab-inactive">📲 Notificaciones <span id="badgeNotif" style="display:none;margin-left:5px;padding:1px 8px;border-radius:9999px;background:#f59e0b;color:#111;font-size:.68rem;font-weight:800;vertical-align:middle;"></span></button>
+      <button id="tabReportes" class="dash-tab-inactive">📊 Reportes</button>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- PANEL: CITAS                          -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="panelCitas">
+      <!-- Filtros -->
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:1.5rem;">
+        <div class="flex flex-wrap gap-4 items-end">
+          <div class="flex-1 min-w-48">
+            <label class="block text-xs mb-2 font-medium" style="color:#94a3b8;">Filtrar por fecha</label>
+            <input type="date" id="filtroFecha" class="dash-input" />
+          </div>
+          <div class="flex-1 min-w-36">
+            <label class="block text-xs mb-2 font-medium" style="color:#94a3b8;">Estado</label>
+            <select id="filtroEstado" class="dash-select">
+              <option value="">Todos</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </div>
+          <button id="btnFiltrar"
+            class="px-6 py-2.5 rounded-xl bg-emerald-500 text-white font-semibold text-sm hover:bg-emerald-600 active:scale-95 transition-all">
+            Aplicar
+          </button>
+          <button id="btnLimpiar"
+            style="padding:10px 24px;border-radius:14px;border:1px solid rgba(255,255,255,.12);color:#94a3b8;font-weight:600;font-size:.875rem;background:transparent;cursor:pointer;transition:all .2s;"
+            onmouseover="this.style.background='rgba(255,255,255,.08)'" onmouseout="this.style.background='transparent'">
+            Limpiar
+          </button>
+        </div>
+      </div>
+
+      <!-- Leyenda de urgencia + confirmación en lote -->
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:1rem;margin-bottom:1rem;">
+        <div style="display:flex;align-items:center;gap:1.5rem;font-size:.75rem;color:#64748b;">
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:3px;height:16px;background:#f87171;border-radius:2px;display:inline-block;"></span> Vencida (pasó sin confirmar)</span>
+          <span style="display:flex;align-items:center;gap:6px;"><span style="width:3px;height:16px;background:#f59e0b;border-radius:2px;display:inline-block;"></span> Urgente (hoy o mañana)</span>
+        </div>
+        <button id="btnConfirmarHoy"
+          style="margin-left:auto;padding:8px 18px;border-radius:12px;background:rgba(16,185,129,.1);color:#34d399;font-size:.8rem;font-weight:700;border:1px solid rgba(16,185,129,.25);cursor:pointer;transition:all .2s;white-space:nowrap;"
+          onmouseover="this.style.background='rgba(16,185,129,.2)'" onmouseout="this.style.background='rgba(16,185,129,.1)'">
+          ✅ Confirmar todas las de hoy
+        </button>
+      </div>
+
+      <!-- Tabla de citas -->
+      <div style="border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);overflow:hidden;">
+        <div id="loadingTabla" class="py-12 text-center text-sm" style="color:#64748b;">⏳ Cargando citas...</div>
+        <div id="sinCitas" class="hidden py-12 text-center text-sm" style="color:#64748b;">📭 No hay citas con los filtros seleccionados.</div>
+        <div id="tablaWrapper" class="hidden overflow-x-auto">
+          <table class="w-full">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);">
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">ID</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Cliente</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Mascota</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Fecha</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Hora</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Motivo</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Estado</th>
+                <th class="px-5 py-3.5 text-left text-xs font-semibold uppercase tracking-wider" style="color:#64748b;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaCuerpo"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- PANEL: NOTIFICACIONES                 -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="panelNotif" class="hidden">
+      <!-- Resumen rápido -->
+      <div id="notifResumen" style="display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1.25rem;"></div>
+
+      <!-- Filtro enviadas/pendientes -->
+      <div style="padding:1.25rem;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);margin-bottom:1.5rem;display:flex;flex-wrap:wrap;align-items:center;gap:.75rem;">
+        <span class="text-sm font-medium" style="color:#94a3b8;">Mostrar:</span>
+        <button id="filtroNotifTodas" class="dash-filter-active">Todas</button>
+        <button id="filtroNotifPendientes" class="dash-filter-inactive">⏳ Pendientes de enviar</button>
+        <button id="filtroNotifEnviadas" class="dash-filter-inactive">✅ Ya enviadas</button>
+        <button id="filtroNotifHoy" class="dash-filter-inactive" style="border:1px solid rgba(245,158,11,.35);color:#f59e0b;">🔥 Enviar hoy</button>
+        <div class="ml-auto text-xs" style="color:#475569;">Haz clic en "WhatsApp" → el mensaje se abrirá listo para enviar</div>
+      </div>
+
+      <!-- Lista de notificaciones -->
+      <div id="loadingNotif" class="py-12 text-center text-slate-400 text-sm">⏳ Cargando notificaciones...</div>
+      <div id="sinNotif" class="hidden py-12 text-center text-sm" style="border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);color:#64748b;">
+        📭 No hay notificaciones registradas aún.
+        <p class="mt-2 text-xs" style="color:#334155;">Se crean automáticamente al confirmar o cancelar una cita.</p>
+      </div>
+      <div id="listaNotif" class="hidden space-y-3"></div>
+    </div>
+
+    <!-- ══════════════════════════════════════ -->
+    <!-- PANEL: REPORTES                       -->
+    <!-- ══════════════════════════════════════ -->
+    <div id="panelReportes" class="hidden space-y-6">
+
+      <!-- Reporte de Clientes -->
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);">
+        <div class="flex items-center gap-3 mb-5">
+          <span class="w-10 h-10 flex items-center justify-center rounded-xl text-lg" style="background:rgba(16,185,129,.15);color:#10b981;">👥</span>
+          <div>
+            <h2 class="text-base font-bold text-white">Reporte de Clientes</h2>
+            <p class="text-xs" style="color:#64748b;">Lista completa de clientes registrados con sus mascotas</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <a id="btnClientesPDF"
+            href="http://localhost:8000/reportes/clientes/pdf"
+            target="_blank"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 active:scale-95 transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM8 17v-1h8v1H8zm0-3v-1h8v1H8zm0-3V10h5v1H8z"/></svg>
+            Descargar PDF
+          </a>
+          <a id="btnClientesExcel"
+            href="http://localhost:8000/reportes/clientes/excel"
+            target="_blank"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM7 15l2-3-2-3h1.5l1.25 2L11 9h1.5l-2 3 2 3H11l-1.25-2L8.5 15H7z"/></svg>
+            Descargar Excel
+          </a>
+        </div>
+      </div>
+
+      <!-- Reporte de Citas por rango -->
+      <div style="padding:1.5rem;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);">
+        <div class="flex items-center gap-3 mb-5">
+          <span class="w-10 h-10 flex items-center justify-center rounded-xl text-lg" style="background:rgba(124,92,252,.15);color:#7c5cfc;">🗓️</span>
+          <div>
+            <h2 class="text-base font-bold text-white">Reporte de Citas por Rango de Fechas</h2>
+            <p class="text-xs" style="color:#64748b;">Filtra citas entre dos fechas y descarga en el formato que prefieras</p>
+          </div>
+        </div>
+
+        <!-- Filtros del reporte -->
+        <div class="flex flex-wrap gap-4 items-end mb-5">
+          <div class="flex-1 min-w-40">
+            <label class="block text-xs mb-1.5 font-medium" style="color:#94a3b8;">Desde</label>
+            <input type="date" id="reporteDesde" class="dash-input" />
+          </div>
+          <div class="flex-1 min-w-40">
+            <label class="block text-xs mb-1.5 font-medium" style="color:#94a3b8;">Hasta</label>
+            <input type="date" id="reporteHasta" class="dash-input" />
+          </div>
+          <div class="flex-1 min-w-36">
+            <label class="block text-xs mb-1.5 font-medium" style="color:#94a3b8;">Estado (opcional)</label>
+            <select id="reporteEstado" class="dash-select">
+              <option value="">Todos</option>
+              <option value="pendiente">Pendiente</option>
+              <option value="confirmada">Confirmada</option>
+              <option value="cancelada">Cancelada</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Error de validación -->
+        <div id="reporteError" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium" style="background:rgba(248,113,113,.1);border:1px solid rgba(248,113,113,.25);color:#f87171;">
+          ⚠️ Selecciona ambas fechas antes de descargar.
+        </div>
+
+        <!-- Botones de descarga de citas -->
+        <div class="flex flex-wrap gap-3">
+          <button id="btnCitasPDF"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-500 text-white text-sm font-semibold hover:bg-red-600 active:scale-95 transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM8 17v-1h8v1H8zm0-3v-1h8v1H8zm0-3V10h5v1H8z"/></svg>
+            Descargar PDF
+          </button>
+          <button id="btnCitasExcel"
+            class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 active:scale-95 transition-all shadow-sm">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM7 15l2-3-2-3h1.5l1.25 2L11 9h1.5l-2 3 2 3H11l-1.25-2L8.5 15H7z"/></svg>
+            Descargar Excel
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast de éxito -->
+    <div id="toast" class="fixed bottom-6 right-6 hidden items-center gap-3 px-5 py-3 bg-slate-900 text-white text-sm font-medium rounded-2xl shadow-xl z-50">
+      <span id="toastMsg"></span>
+      <a id="toastWA" href="#" target="_blank"
+        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-500 rounded-xl text-xs font-semibold hover:bg-green-400 transition-colors">
+        WhatsApp 📲
+      </a>
+    </div>
+  </div>
+
+  </div> <!-- fin #dashboardContent -->
+</Layout>
+
+<script>
+  // ══════════════════════════════════════════════════════════════════════════
+  // AUTENTICACIÓN SIMPLE
+  // ══════════════════════════════════════════════════════════════════════════
+  const ADMIN_KEY   = "petcare_admin_auth";
+  const ADMIN_PASS  = "MIRYUZD190";   // ← contraseña del panel
+
+  function mostrarDashboard() {
+    (document.getElementById("loginScreen") as HTMLElement).style.display  = "none";
+    (document.getElementById("dashboardContent") as HTMLElement).style.display = "block";
+    cargarCitas();
+    actualizarBadgeNotif();
+  }
+
+  function intentarLogin() {
+    const input = document.getElementById("adminPassword") as HTMLInputElement;
+    const errorEl = document.getElementById("loginError") as HTMLElement;
+    if (input.value === ADMIN_PASS) {
+      sessionStorage.setItem(ADMIN_KEY, "1");
+      errorEl.style.display = "none";
+      mostrarDashboard();
+    } else {
+      input.value = "";
+      errorEl.style.display = "block";
+      input.focus();
+    }
+  }
+
+  // Exponer para el onclick inline del HTML
+  (window as any).intentarLogin = intentarLogin;
+
+  // Verificar si ya estaba autenticado en esta sesión
+  if (sessionStorage.getItem(ADMIN_KEY) === "1") {
+    mostrarDashboard();
+  }
+
+  const API = "http://localhost:8000";
+
+  // ── Reloj ──────────────────────────────────────────────────────────────────
+  function updateClock() {
+    const el = document.getElementById("horaActual");
+    if (el) el.textContent = new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" });
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── Helpers ────────────────────────────────────────────────────────────────
+  function badgeClass(estado: string) {
+    const map: Record<string, string> = {
+      pendiente:  "badge-pendiente",
+      confirmada: "badge-confirmada",
+      cancelada:  "badge-cancelada",
+    };
+    return map[estado] || "badge-pendiente";
+  }
+
+  function showToast(msg: string, waLink: string) {
+    const toast = document.getElementById("toast")!;
+    document.getElementById("toastMsg")!.textContent = msg;
+    (document.getElementById("toastWA") as HTMLAnchorElement).href = waLink;
+    toast.classList.remove("hidden");
+    toast.classList.add("flex");
+    setTimeout(() => {
+      toast.classList.add("hidden");
+      toast.classList.remove("flex");
+    }, 8000);
+  }
+
+  // ── Tabs ───────────────────────────────────────────────────────────────────
+  const TAB_ACTIVE   = "dash-tab-active";
+  const TAB_INACTIVE = "dash-tab-inactive";
+
+  function activarTab(tab: "citas" | "notif" | "reportes") {
+    const panelCitas    = document.getElementById("panelCitas")!;
+    const panelNotif    = document.getElementById("panelNotif")!;
+    const panelReportes = document.getElementById("panelReportes")!;
+    const btnCitas      = document.getElementById("tabCitas")!;
+    const btnNotif      = document.getElementById("tabNotif")!;
+    const btnReportes   = document.getElementById("tabReportes")!;
+
+    // Ocultar todos
+    panelCitas.classList.add("hidden");
+    panelNotif.classList.add("hidden");
+    panelReportes.classList.add("hidden");
+    btnCitas.className = btnNotif.className = btnReportes.className = TAB_INACTIVE;
+
+    if (tab === "citas") {
+      panelCitas.classList.remove("hidden");
+      btnCitas.className = TAB_ACTIVE;
+    } else if (tab === "notif") {
+      panelNotif.classList.remove("hidden");
+      btnNotif.className = TAB_ACTIVE;
+      cargarNotificaciones();
+    } else {
+      panelReportes.classList.remove("hidden");
+      btnReportes.className = TAB_ACTIVE;
+    }
+  }
+
+  document.getElementById("tabCitas")!.addEventListener("click",    () => activarTab("citas"));
+  document.getElementById("tabNotif")!.addEventListener("click",    () => activarTab("notif"));
+  document.getElementById("tabReportes")!.addEventListener("click", () => activarTab("reportes"));
+
+  // ── Lógica de Reportes ────────────────────────────────────────────────────
+  function buildCitasUrl(formato: "pdf" | "excel"): string | null {
+    const desde  = (document.getElementById("reporteDesde") as HTMLInputElement).value;
+    const hasta  = (document.getElementById("reporteHasta") as HTMLInputElement).value;
+    const estado = (document.getElementById("reporteEstado") as HTMLSelectElement).value;
+    if (!desde || !hasta) return null;
+    let url = `http://localhost:8000/reportes/citas/${formato}?desde=${desde}&hasta=${hasta}`;
+    if (estado) url += `&estado=${estado}`;
+    return url;
+  }
+
+  document.getElementById("btnCitasPDF")!.addEventListener("click", () => {
+    document.getElementById("reporteError")!.classList.add("hidden");
+    const url = buildCitasUrl("pdf");
+    if (!url) { document.getElementById("reporteError")!.classList.remove("hidden"); return; }
+    window.open(url, "_blank");
+  });
+
+  document.getElementById("btnCitasExcel")!.addEventListener("click", () => {
+    document.getElementById("reporteError")!.classList.add("hidden");
+    const url = buildCitasUrl("excel");
+    if (!url) { document.getElementById("reporteError")!.classList.remove("hidden"); return; }
+    window.open(url, "_blank");
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // CITAS
+  // ══════════════════════════════════════════════════════════════════════════
+
+  async function cargarCitas(estado?: string, fecha?: string) {
+    document.getElementById("loadingTabla")!.classList.remove("hidden");
+    document.getElementById("tablaWrapper")!.classList.add("hidden");
+    document.getElementById("sinCitas")!.classList.add("hidden");
+
+    let url = `${API}/citas/?limit=200`;
+    if (estado) url += `&estado=${estado}`;
+    if (fecha)  url += `&fecha=${fecha}`;
+
+    try {
+      const res   = await fetch(url);
+      const citas: any[] = await res.json();
+      citasCache = citas;
+
+      document.getElementById("statPendientes")!.textContent  = citas.filter(c => c.estado === "pendiente").length.toString();
+      document.getElementById("statConfirmadas")!.textContent = citas.filter(c => c.estado === "confirmada").length.toString();
+      document.getElementById("statCanceladas")!.textContent  = citas.filter(c => c.estado === "cancelada").length.toString();
+
+      document.getElementById("loadingTabla")!.classList.add("hidden");
+
+      if (citas.length === 0) {
+        document.getElementById("sinCitas")!.classList.remove("hidden");
+        return;
+      }
+
+      const tbody = document.getElementById("tablaCuerpo")!;
+      tbody.innerHTML = "";
+
+      const hoyStr  = new Date().toISOString().slice(0, 10);
+      const manaStr = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+
+      citas.forEach(c => {
+        const tr = document.createElement("tr");
+        tr.className = "dash-tr";
+        if (c.estado === "pendiente") {
+          if (c.fecha < hoyStr)
+            tr.style.cssText = "border-left:3px solid #f87171;background:rgba(248,113,113,.05);";
+          else if (c.fecha === hoyStr || c.fecha === manaStr)
+            tr.style.cssText = "border-left:3px solid #f59e0b;background:rgba(245,158,11,.04);";
+        }
+        tr.innerHTML = `
+          <td class="px-5 py-4 text-sm font-mono" style="color:#64748b;">#${c.id}</td>
+          <td class="px-5 py-4">
+            <div class="text-sm font-semibold text-white">${c.cliente?.nombre ?? "—"}</div>
+            <div class="text-xs" style="color:#64748b;">${c.cliente?.telefono ?? ""}</div>
+          </td>
+          <td class="px-5 py-4">
+            <div class="text-sm font-semibold text-white">${c.mascota?.nombre ?? "—"}</div>
+            <div class="text-xs" style="color:#64748b;">${c.mascota?.especie ?? ""}</div>
+          </td>
+          <td class="px-5 py-4 text-sm whitespace-nowrap" style="color:#94a3b8;">${c.fecha}</td>
+          <td class="px-5 py-4 text-sm font-semibold text-white">${c.hora}</td>
+          <td class="px-5 py-4 text-sm max-w-40 truncate" style="color:#64748b;" title="${c.motivo}">${c.motivo}</td>
+          <td class="px-5 py-4">
+            <span class="${badgeClass(c.estado)}">${c.estado}</span>
+          </td>
+          <td class="px-5 py-4">
+            <div class="flex items-center gap-2">
+              ${c.estado === "pendiente" ? `
+                <button onclick="confirmarCita(${c.id})"
+                  class="px-3 py-1.5 rounded-lg bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 active:scale-95 transition-all">
+                  Confirmar
+                </button>
+              ` : ""}
+              ${c.estado !== "cancelada" ? `
+                <button onclick="cancelarCita(${c.id})"
+                  style="padding:6px 12px;border-radius:8px;border:1px solid rgba(248,113,113,.3);color:#f87171;background:rgba(248,113,113,.08);font-size:.75rem;font-weight:600;cursor:pointer;transition:all .2s;"
+                  onmouseover="this.style.background='rgba(248,113,113,.18)'" onmouseout="this.style.background='rgba(248,113,113,.08)'"
+                  onclick="cancelarCita(${c.id})">
+                  Cancelar
+                </button>
+              ` : ""}
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById("tablaWrapper")!.classList.remove("hidden");
+    } catch {
+      document.getElementById("loadingTabla")!.textContent = "❌ Error al conectar con el backend.";
+    }
+  }
+
+  (window as any).confirmarCita = async (id: number) => {
+    const res = await fetch(`${API}/citas/${id}/confirmar`, { method: "PUT" });
+    if (!res.ok) return alert("Error al confirmar la cita");
+    const data = await res.json();
+    showToast(`✅ Cita #${id} confirmada`, data.whatsapp_confirmacion ?? "#");
+    cargarCitas();
+    actualizarBadgeNotif();
+  };
+
+  (window as any).cancelarCita = async (id: number) => {
+    const motivo = prompt(`Motivo de cancelación de la cita #${id}:`);
+    if (!motivo) return;
+    const res = await fetch(`${API}/citas/${id}/cancelar`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ motivo_cancelacion: motivo }),
+    });
+    if (!res.ok) return alert("Error al cancelar la cita");
+    showToast(`Cita #${id} cancelada`, "#");
+    cargarCitas();
+    actualizarBadgeNotif();
+  };
+
+  document.getElementById("btnFiltrar")!.addEventListener("click", () => {
+    const estado = (document.getElementById("filtroEstado") as HTMLSelectElement).value;
+    const fecha  = (document.getElementById("filtroFecha") as HTMLInputElement).value;
+    cargarCitas(estado || undefined, fecha || undefined);
+  });
+
+  document.getElementById("btnLimpiar")!.addEventListener("click", () => {
+    (document.getElementById("filtroEstado") as HTMLSelectElement).value = "";
+    (document.getElementById("filtroFecha") as HTMLInputElement).value = "";
+    cargarCitas();
+  });
+
+  // ── Confirmar todas las pendientes de hoy ──────────────────────────────────
+  document.getElementById("btnConfirmarHoy")!.addEventListener("click", async () => {
+    const hoyS    = new Date().toISOString().slice(0, 10);
+    const pendHoy = citasCache.filter(c => c.estado === "pendiente" && c.fecha === hoyS);
+    if (pendHoy.length === 0) { alert("No hay citas pendientes para hoy."); return; }
+    if (!confirm(`¿Confirmar ${pendHoy.length} cita(s) pendiente(s) de hoy?`)) return;
+    let ok = 0;
+    for (const c of pendHoy) {
+      const r = await fetch(`${API}/citas/${c.id}/confirmar`, { method: "PUT" });
+      if (r.ok) ok++;
+    }
+    showToast(`✅ ${ok} cita(s) de hoy confirmadas`, "#");
+    cargarCitas();
+    actualizarBadgeNotif();
+  });
+
+  document.getElementById("btnRefrescar")!.addEventListener("click", () => {
+    cargarCitas();
+    actualizarBadgeNotif();
+    if (!document.getElementById("panelNotif")!.classList.contains("hidden")) {
+      cargarNotificaciones();
+    }
+  });
+
+  document.getElementById("btnCerrarSesion")!.addEventListener("click", () => {
+    sessionStorage.removeItem(ADMIN_KEY);
+    (document.getElementById("dashboardContent") as HTMLElement).style.display = "none";
+    (document.getElementById("loginScreen") as HTMLElement).style.display = "flex";
+    (document.getElementById("adminPassword") as HTMLInputElement).value = "";
+  });
+
+  // ══════════════════════════════════════════════════════════════════════════
+  // NOTIFICACIONES
+  // ══════════════════════════════════════════════════════════════════════════
+
+  let filtroNotifActivo = "";   // "" | "no" | "si" | "hoy"
+  let citasCache: any[] = [];   // cache para confirmar en lote
+
+  const tipoBadge: Record<string, string> = {
+    confirmacion:  "notif-confirmacion",
+    recordatorio:  "notif-recordatorio",
+    cancelacion:   "notif-cancelacion",
+  };
+  const tipoIcono: Record<string, string> = {
+    confirmacion:  "✅",
+    recordatorio:  "🔔",
+    cancelacion:   "❌",
+  };
+
+  async function actualizarBadgeNotif() {
+    try {
+      const res = await fetch(`${API}/notificaciones/?enviado=no&limit=500`);
+      const pend: any[] = await res.json();
+      const hoy = new Date(); hoy.setHours(0,0,0,0);
+      const count = pend.filter(n => {
+        if (n.tipo === "confirmacion") return true;
+        if (n.tipo === "recordatorio" && n.cita?.fecha) {
+          const fC = new Date(n.cita.fecha + "T00:00:00");
+          const fE = new Date(fC); fE.setDate(fE.getDate() - 2);
+          return fE <= hoy;
+        }
+        return false;
+      }).length;
+      const badge = document.getElementById("badgeNotif")!;
+      badge.textContent = count > 0 ? count.toString() : "";
+      badge.style.display = count > 0 ? "inline" : "none";
+    } catch {}
+  }
+
+  async function cargarNotificaciones(enviado?: string, soloHoy?: boolean) {
+    const loadingEl = document.getElementById("loadingNotif")!;
+    const sinEl     = document.getElementById("sinNotif")!;
+    const listaEl   = document.getElementById("listaNotif")!;
+
+    loadingEl.classList.remove("hidden");
+    sinEl.classList.add("hidden");
+    listaEl.classList.add("hidden");
+
+    const hoyDate = new Date(); hoyDate.setHours(0,0,0,0);
+    let url = `${API}/notificaciones/?limit=200`;
+    if (soloHoy)      url += `&enviado=no`;   // solo pendientes para filtrar client-side
+    else if (enviado) url += `&enviado=${enviado}`;
+
+    try {
+      const res   = await fetch(url);
+      let notifs: any[] = await res.json();
+
+      // Filtrar "enviar hoy": confirmaciones pendientes + recordatorios con fecha de envío <= hoy
+      if (soloHoy) {
+        notifs = notifs.filter((n: any) => {
+          if (n.tipo === "confirmacion") return true;
+          if (n.tipo === "recordatorio" && n.cita?.fecha) {
+            const fC = new Date(n.cita.fecha + "T00:00:00");
+            const fE = new Date(fC); fE.setDate(fE.getDate() - 2);
+            return fE <= hoyDate;
+          }
+          return false;
+        });
+      }
+
+      // Cargar todas para el stat (sin filtro)
+      const resTodas    = await fetch(`${API}/notificaciones/?limit=500`);
+      const todas: any[] = await resTodas.json();
+
+      const totalPend    = todas.filter(n => n.enviado === "no").length;
+      const totalEnv     = todas.filter(n => n.enviado === "si").length;
+      const totalConf    = todas.filter(n => n.tipo === "confirmacion").length;
+      const totalRec     = todas.filter(n => n.tipo === "recordatorio").length;
+      const totalCan     = todas.filter(n => n.tipo === "cancelacion").length;
+
+      document.getElementById("statNotifPendientes")!.textContent = totalPend.toString();
+
+      // ── Badge en el tab ───────────────────────────────────────────────────
+      const countHoy = todas.filter((n: any) => {
+        if (n.enviado !== "no") return false;
+        if (n.tipo === "confirmacion") return true;
+        if (n.tipo === "recordatorio" && n.cita?.fecha) {
+          const fC = new Date(n.cita.fecha + "T00:00:00");
+          const fE = new Date(fC); fE.setDate(fE.getDate() - 2);
+          return fE <= hoyDate;
+        }
+        return false;
+      }).length;
+      const badgeEl = document.getElementById("badgeNotif")!;
+      badgeEl.textContent = countHoy > 0 ? countHoy.toString() : "";
+      badgeEl.style.display = countHoy > 0 ? "inline" : "none";
+
+      // ── Resumen rápido ────────────────────────────────────────────────────
+      const resumen = document.getElementById("notifResumen")!;
+      resumen.innerHTML = `
+        <div style="padding:1rem 1.25rem;border-radius:16px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);">
+          <p style="font-size:.7rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.35rem;">Confirmaciones</p>
+          <p style="font-size:1.6rem;font-weight:800;color:#34d399;">${totalConf}</p>
+        </div>
+        <div style="padding:1rem 1.25rem;border-radius:16px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);">
+          <p style="font-size:.7rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.35rem;">Recordatorios</p>
+          <p style="font-size:1.6rem;font-weight:800;color:#60a5fa;">${totalRec}</p>
+        </div>
+        <div style="padding:1rem 1.25rem;border-radius:16px;background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);">
+          <p style="font-size:.7rem;font-weight:600;color:#64748b;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.35rem;">Cancelaciones</p>
+          <p style="font-size:1.6rem;font-weight:800;color:#f87171;">${totalCan}</p>
+        </div>
+      `;
+
+      loadingEl.classList.add("hidden");
+
+      if (notifs.length === 0) {
+        sinEl.classList.remove("hidden");
+        return;
+      }
+
+      listaEl.innerHTML = "";
+      notifs.forEach(n => {
+        const card      = document.createElement("div");
+        const esEnviada = n.enviado === "si";
+        const nombreCliente  = n.cita?.cliente?.nombre  ?? "Cliente";
+        const nombreMascota  = n.cita?.mascota?.nombre  ?? "Mascota";
+        const especieMascota = n.cita?.mascota?.especie ?? "";
+        const fechaCita      = n.cita?.fecha ?? "—";
+        const horaCita       = n.cita?.hora  ?? "—";
+
+        // Fecha de envío programada para recordatorios
+        let fechaEnvioStr = "";
+        let esEnvioUrgente = false;
+        if (n.tipo === "recordatorio" && n.cita?.fecha) {
+          const fC = new Date(n.cita.fecha + "T00:00:00");
+          const fE = new Date(fC); fE.setDate(fE.getDate() - 2);
+          fechaEnvioStr = fE.toLocaleDateString("es-MX", { day: "2-digit", month: "short" });
+          esEnvioUrgente = fE <= hoyDate;
+        }
+
+        const tipoColorBg: Record<string, string> = {
+          confirmacion: "rgba(16,185,129,.15)",
+          recordatorio: "rgba(59,130,246,.15)",
+          cancelacion:  "rgba(248,113,113,.15)",
+        };
+        const tipoColorBorder: Record<string, string> = {
+          confirmacion: "rgba(16,185,129,.25)",
+          recordatorio: "rgba(59,130,246,.25)",
+          cancelacion:  "rgba(248,113,113,.25)",
+        };
+
+        card.style.cssText = `
+          padding:1.25rem;border-radius:20px;
+          border:1px solid ${esEnviada ? "rgba(255,255,255,.06)" : (tipoColorBorder[n.tipo] ?? "rgba(255,255,255,.1)")};
+          background:${esEnviada ? "rgba(255,255,255,.02)" : (tipoColorBg[n.tipo] ?? "rgba(255,255,255,.05)")};
+          ${esEnviada ? "opacity:.65;" : ""}
+          transition:all .2s;
+        `;
+
+        card.innerHTML = `
+          <div style="display:flex;align-items:flex-start;gap:1rem;">
+            <!-- Ícono tipo -->
+            <div style="width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-radius:14px;background:${tipoColorBg[n.tipo] ?? "rgba(255,255,255,.08)"};border:1px solid ${tipoColorBorder[n.tipo] ?? "rgba(255,255,255,.1)"};font-size:1.25rem;">
+              ${tipoIcono[n.tipo] ?? "📩"}
+            </div>
+
+            <!-- Cuerpo principal -->
+            <div style="flex:1;min-width:0;">
+              <!-- Fila superior: nombre + badges -->
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;margin-bottom:.4rem;">
+                <span style="font-weight:700;font-size:.95rem;color:#fff;">${nombreCliente}</span>
+                <span style="font-size:.8rem;color:#a78bfa;">· 🐾 ${nombreMascota}</span>
+                ${especieMascota ? `<span style="font-size:.75rem;color:#475569;">(${especieMascota})</span>` : ""}
+                <span class="${tipoBadge[n.tipo] ?? ""}" style="font-size:.7rem;padding:2px 8px;">${n.tipo}</span>
+                ${esEnviada
+                  ? `<span style="margin-left:auto;font-size:.72rem;font-weight:700;color:#34d399;">✅ Enviada</span>`
+                  : `<span style="margin-left:auto;font-size:.72rem;font-weight:700;color:#fbbf24;">⏳ Pendiente</span>`
+                }
+              </div>
+
+              <!-- Fila fecha/hora/cita -->
+              <div style="display:flex;align-items:center;flex-wrap:wrap;gap:.75rem;margin-bottom:.6rem;font-size:.75rem;color:#475569;">
+                <span>📅 ${fechaCita}</span>
+                <span>🕐 ${horaCita}</span>
+                <span>· Cita #${n.cita_id}</span>
+                ${fechaEnvioStr ? `<span style="font-weight:700;color:${esEnvioUrgente ? "#f59e0b" : "#64748b"};">${esEnvioUrgente ? "⚡ Enviar hoy" : `📤 Enviar: ${fechaEnvioStr}`}</span>` : ""}
+                <span>· ${n.created_at ? new Date(n.created_at).toLocaleString("es-MX", {day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}) : "—"}</span>
+              </div>
+
+              <!-- Mensaje -->
+              <p style="font-size:.8rem;line-height:1.55;color:#94a3b8;word-break:break-word;">${n.mensaje}</p>
+            </div>
+
+            <!-- Acciones -->
+            <div style="display:flex;flex-direction:column;gap:.5rem;flex-shrink:0;">
+              <a href="${n.whatsapp_link}" target="_blank"
+                onclick="marcarEnviada(${n.id})"
+                style="display:inline-flex;align-items:center;gap:6px;padding:8px 14px;background:#25d366;color:#fff;font-size:.75rem;font-weight:700;border-radius:12px;text-decoration:none;white-space:nowrap;transition:all .2s;"
+                onmouseover="this.style.background='#20b558'" onmouseout="this.style.background='#25d366'">
+                <svg style="width:13px;height:13px;flex-shrink:0;" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                </svg>
+                WhatsApp
+              </a>
+              ${!esEnviada ? `
+                <button onclick="marcarEnviada(${n.id})"
+                  style="padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);color:#94a3b8;font-size:.7rem;font-weight:600;background:transparent;cursor:pointer;white-space:nowrap;transition:all .2s;"
+                  onmouseover="this.style.background='rgba(255,255,255,.08)'" onmouseout="this.style.background='transparent'">
+                  Marcar enviada
+                </button>
+              ` : ""}
+            </div>
+          </div>
+        `;
+        listaEl.appendChild(card);
+      });
+
+      listaEl.classList.remove("hidden");
+    } catch {
+      loadingEl.textContent = "❌ Error al cargar notificaciones.";
+    }
+  }
+
+  (window as any).marcarEnviada = async (id: number) => {
+    await fetch(`${API}/notificaciones/${id}/marcar-enviada`, { method: "PUT" });
+    const esHoy = filtroNotifActivo === "hoy";
+    cargarNotificaciones(esHoy ? undefined : (filtroNotifActivo || undefined), esHoy);
+    actualizarBadgeNotif();
+  };
+
+  // Botones de filtro notificaciones
+  function setFiltroNotif(filtro: string, btnId: string, soloHoy?: boolean) {
+    filtroNotifActivo = filtro;
+    ["filtroNotifTodas", "filtroNotifPendientes", "filtroNotifEnviadas", "filtroNotifHoy"].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = el.id === btnId ? "dash-filter-active" : "dash-filter-inactive";
+      // Mantener borde ámbar del botón "Enviar hoy" cuando está inactivo
+      if (id === "filtroNotifHoy" && el.id !== btnId) {
+        el.style.borderColor = "rgba(245,158,11,.35)";
+        el.style.color = "#f59e0b";
+      } else if (id === "filtroNotifHoy" && el.id === btnId) {
+        el.style.borderColor = "transparent";
+        el.style.color = "#fff";
+      }
+    });
+    cargarNotificaciones(filtro || undefined, soloHoy);
+  }
+
+  document.getElementById("filtroNotifTodas")!.addEventListener("click",      () => setFiltroNotif("",   "filtroNotifTodas"));
+  document.getElementById("filtroNotifPendientes")!.addEventListener("click", () => setFiltroNotif("no", "filtroNotifPendientes"));
+  document.getElementById("filtroNotifEnviadas")!.addEventListener("click",   () => setFiltroNotif("si", "filtroNotifEnviadas"));
+  document.getElementById("filtroNotifHoy")!.addEventListener("click",        () => setFiltroNotif("",   "filtroNotifHoy", true));
+
+  // Carga inicial
+  cargarCitas();
+</script>
